@@ -1,0 +1,20 @@
+{
+  "sdkVersion": "2.41.0",
+  "successful": {
+    "status": 200,
+    "packets": 55,
+    "samples": 128000,
+    "audioSeconds": 5.333333333333333,
+    "firstAudioMs": 645.5405331216753,
+    "completedMs": 913.8564560562372,
+    "completionReceived": true,
+    "upstreamPerUtterancePcmByteExact": true,
+    "sha256": "6614c7f4a75aa4a8b1cf38d940675e63653a84e2e79228a8614a1ca5d80bf294"
+  },
+  "midstreamError": {
+    "status": 200,
+    "deltasBeforeError": 14,
+    "errorCode": "unreadable_input",
+    "completionReceived": false
+  }
+}

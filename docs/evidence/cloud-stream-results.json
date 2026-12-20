@@ -1,0 +1,424 @@
+{
+  "testedAt": "2026-12-20T15:58:15.890Z",
+  "runtime": "Cloudflare Workers with SQLite Durable Object",
+  "sampleRate": 24000,
+  "results": [
+    {
+      "name": "first-after-deploy",
+      "voice": "mio",
+      "speed": 1,
+      "upstreamPerUtterancePcmByteExact": true,
+      "status": 200,
+      "headersMs": 554.661572,
+      "firstAudioMs": 556.5700879999999,
+      "completedMs": 811.9105129999998,
+      "networkReads": 104,
+      "firstAudioRead": 6,
+      "completionRead": 104,
+      "packets": 55,
+      "samples": 128000,
+      "audioSeconds": 5.333333333333333,
+      "completionReceived": true,
+      "pauseMs": 0,
+      "sha256": "6614c7f4a75aa4a8b1cf38d940675e63653a84e2e79228a8614a1ca5d80bf294"
+    },
+    {
+      "name": "warm-mio-1",
+      "voice": "mio",
+      "speed": 1,
+      "upstreamPerUtterancePcmByteExact": true,
+      "status": 200,
+      "headersMs": 188.41506500000014,
+      "firstAudioMs": 189.06118400000014,
+      "completedMs": 444.7756880000002,
+      "networkReads": 104,
+      "firstAudioRead": 6,
+      "completionRead": 104,
+      "packets": 55,
+      "samples": 128000,
+      "audioSeconds": 5.333333333333333,
+      "completionReceived": true,
+      "pauseMs": 0,
+      "eventTimings": [
+        {
+          "elapsedMs": 189.06118400000014,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 189.61814300000015,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 190.1376620000001,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 190.87501999999995,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 191.45577900000035,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 191.84821899999997,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 192.43353800000023,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 193.25717600000007,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 193.44229600000017,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 193.52105600000004,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 201.2714020000003,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 201.42852200000016,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 201.5643610000002,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 201.5758410000003,
+          "samples": 544
+        },
+        {
+          "elapsedMs": 323.079025,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 323.24098500000036,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 323.52962400000024,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 323.8041040000003,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 324.12058300000035,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 324.25786300000027,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 324.37994300000037,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 325.19050100000004,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 325.72317999999996,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 325.8327000000004,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 325.97306000000026,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 326.72413800000004,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 326.89601800000037,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 327.51581699999997,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 327.67037700000037,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 327.788736,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 328.58377500000006,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 328.663775,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 329.32233399999996,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 329.4108940000001,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 329.4816530000003,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 330.12133200000017,
+          "samples": 800
+        },
+        {
+          "elapsedMs": 439.3703780000001,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 439.5532970000004,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 439.5699770000001,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 440.099776,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 440.116176,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 440.5631760000001,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 440.6676950000001,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 441.09717500000033,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 441.3942140000004,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 441.4903340000001,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 441.57117400000016,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 442.2496930000002,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 442.34713200000033,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 442.891611,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 443.1142910000003,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 443.20189100000016,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 443.7908900000002,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 443.83329000000003,
+          "samples": 2400
+        },
+        {
+          "elapsedMs": 443.93861000000015,
+          "samples": 1856
+        }
+      ],
+      "sha256": "6614c7f4a75aa4a8b1cf38d940675e63653a84e2e79228a8614a1ca5d80bf294"
+    },
+    {
+      "name": "warm-mio-2",
+      "voice": "mio",
+      "speed": 1,
+      "upstreamPerUtterancePcmByteExact": true,
+      "status": 200,
+      "headersMs": 133.70720200000005,
+      "firstAudioMs": 133.940881,
+      "completedMs": 377.32048799999984,
+      "networkReads": 45,
+      "firstAudioRead": 1,
+      "completionRead": 45,
+      "packets": 55,
+      "samples": 128000,
+      "audioSeconds": 5.333333333333333,
+      "completionReceived": true,
+      "pauseMs": 0,
+      "sha256": "6614c7f4a75aa4a8b1cf38d940675e63653a84e2e79228a8614a1ca5d80bf294"
+    },
+    {
+      "name": "warm-yamato",
+      "voice": "yamato",
+      "speed": 1,
+      "upstreamPerUtterancePcmByteExact": true,
+      "status": 200,
+      "headersMs": 141.40234800000007,
+      "firstAudioMs": 141.67814700000008,
+      "completedMs": 371.2218590000002,
+      "networkReads": 45,
+      "firstAudioRead": 1,
+      "completionRead": 45,
+      "packets": 49,
+      "samples": 115456,
+      "audioSeconds": 4.810666666666667,
+      "completionReceived": true,
+      "pauseMs": 0,
+      "sha256": "f6e6fb23dc56c4cb0beda72def65a650893d8e5a77a9cd5a3ecbd947d12e1c88"
+    },
+    {
+      "name": "warm-mio-fast",
+      "voice": "mio",
+      "speed": 1.5,
+      "upstreamPerUtterancePcmByteExact": true,
+      "status": 200,
+      "headersMs": 118.27030899999954,
+      "firstAudioMs": 118.72786799999994,
+      "completedMs": 282.3176569999996,
+      "networkReads": 34,
+      "firstAudioRead": 1,
+      "completionRead": 34,
+      "packets": 38,
+      "samples": 86016,
+      "audioSeconds": 3.584,
+      "completionReceived": true,
+      "pauseMs": 0,
+      "sha256": "05c365b16129daba2a3ee320e124a8a087c3681e5b62264414af65c9f7fb91ab"
+    },
+    {
+      "name": "paused-reader",
+      "upstreamPerUtterancePcmByteExact": true,
+      "status": 200,
+      "headersMs": 129.2932890000002,
+      "firstAudioMs": 129.44316900000013,
+      "completedMs": 634.3720299999995,
+      "networkReads": 31,
+      "firstAudioRead": 1,
+      "completionRead": 31,
+      "packets": 55,
+      "samples": 128000,
+      "audioSeconds": 5.333333333333333,
+      "completionReceived": true,
+      "pauseMs": 500,
+      "sha256": "6614c7f4a75aa4a8b1cf38d940675e63653a84e2e79228a8614a1ca5d80bf294"
+    },
+    {
+      "name": "concurrent-pcm-1",
+      "upstreamPerUtterancePcmByteExact": true,
+      "status": 200,
+      "firstAudioMs": 368.35378299999957,
+      "completedMs": 800.4014139999999,
+      "samples": 128000,
+      "audioSeconds": 5.333333333333333,
+      "networkReads": 17,
+      "sha256": "6614c7f4a75aa4a8b1cf38d940675e63653a84e2e79228a8614a1ca5d80bf294"
+    },
+    {
+      "name": "concurrent-pcm-2",
+      "upstreamPerUtterancePcmByteExact": true,
+      "status": 200,
+      "firstAudioMs": 1321.7042060000003,
+      "completedMs": 1647.5426660000003,
+      "samples": 78848,
+      "audioSeconds": 3.2853333333333334,
+      "networkReads": 66,
+      "sha256": "8dbf44f38fcbccd215e059eca00b0ba1dce5b71049c429eec7a63de669ab2d88"
+    },
+    {
+      "name": "midstream-sse-error",
+      "validPrefixByteExact": true,
+      "status": 200,
+      "headersMs": 130.41988700000002,
+      "firstAudioMs": 130.58220700000038,
+      "completedMs": 154.49712400000044,
+      "networkReads": 11,
+      "firstAudioRead": 1,
+      "packets": 14,
+      "samples": 31744,
+      "audioSeconds": 1.3226666666666667,
+      "completionReceived": false,
+      "errorCode": "unreadable_input",
+      "pauseMs": 0,
+      "sha256": "fa26b9346af27c047f915c9be36b1143936ee3266bd30a42c908a530883c3342"
+    },
+    {
+      "name": "pcm-error-before-audio",
+      "status": 422,
+      "errorCode": "unreadable_input",
+      "noPartialAudio": true
+    },
+    {
+      "name": "output-limit",
+      "status": 200,
+      "headersMs": 206.33591200000046,
+      "firstAudioMs": 206.4778720000004,
+      "completedMs": 1849.5158649999994,
+      "networkReads": 207,
+      "firstAudioRead": 1,
+      "packets": 297,
+      "samples": 706816,
+      "audioSeconds": 29.450666666666667,
+      "completionReceived": false,
+      "errorCode": "audio_too_long",
+      "pauseMs": 0,
+      "sha256": "d6a21e6f6d011b67fc07d7eeff1a0426ed432c021f84021f0687219c8fdefd11"
+    },
+    {
+      "name": "client-cancellation",
+      "firstAudioMs": 109.34568500000023,
+      "clientAborted": true
+    },
+    {
+      "name": "after-cancellation",
+      "upstreamPerUtterancePcmByteExact": true,
+      "status": 200,
+      "headersMs": 224.85327999999936,
+      "firstAudioMs": 224.98327900000004,
+      "completedMs": 492.40076299999964,
+      "networkReads": 43,
+      "firstAudioRead": 1,
+      "completionRead": 43,
+      "packets": 55,
+      "samples": 128000,
+      "audioSeconds": 5.333333333333333,
+      "completionReceived": true,
+      "pauseMs": 0,
+      "sha256": "6614c7f4a75aa4a8b1cf38d940675e63653a84e2e79228a8614a1ca5d80bf294"
+    }
+  ]
+}

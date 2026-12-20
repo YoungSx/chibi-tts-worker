@@ -57,7 +57,7 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
     }));
     const headers = new Headers(result.headers);
     headers.set('X-Request-Id', requestId);
-    headers.set('Cache-Control', 'no-store');
+    headers.set('Cache-Control', 'no-store, no-transform');
     return new Response(result.body, { status: result.status, headers });
   } catch (error) {
     if (!(error instanceof ApiError)) console.error('tts_request_failed', { requestId, errorType: error instanceof Error ? error.name : 'unknown' });

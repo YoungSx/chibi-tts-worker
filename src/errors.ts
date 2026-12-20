@@ -14,16 +14,22 @@ export class ApiError extends Error {
   }
 }
 
+export function errorBody(error: unknown) {
+  const known = error instanceof ApiError;
+  const status = known ? error.status : 503;
+  return { error: {
+    message: known ? error.message : 'The speech service is temporarily unavailable.',
+    type: status >= 500 ? 'server_error' : status === 401 ? 'authentication_error' : status === 429 ? 'rate_limit_error' : 'invalid_request_error',
+    param: known ? error.param : null,
+    code: known ? error.code : 'service_unavailable',
+  } };
+}
+
 export function errorResponse(error: unknown, requestId: string): Response {
   const known = error instanceof ApiError;
   const status = known ? error.status : 503;
   const headers = new Headers({ 'Cache-Control': 'no-store', 'X-Request-Id': requestId });
   if (status === 405) headers.set('Allow', known ? error.allow ?? 'POST' : 'POST');
   if (status === 503) headers.set('Retry-After', '1');
-  return Response.json({ error: {
-    message: known ? error.message : 'The speech service is temporarily unavailable.',
-    type: status >= 500 ? 'server_error' : status === 401 ? 'authentication_error' : status === 429 ? 'rate_limit_error' : 'invalid_request_error',
-    param: known ? error.param : null,
-    code: known ? error.code : 'service_unavailable',
-  } }, { status, headers });
+  return Response.json(errorBody(error), { status, headers });
 }

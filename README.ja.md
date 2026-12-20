@@ -77,8 +77,9 @@ Wrangler が Worker の URL を表示します。デプロイ名のデフォル�
 | `voice` | `mio`（デフォルト）または `yamato` |
 | `speed` | 0.5〜2、デフォルトは 1 |
 | `response_format` | `wav`（デフォルト）または `pcm` |
+| `stream_format` | `audio`（デフォルト）または `sse`。SSE は `response_format=pcm` が必要 |
 
-出力はモノラル、24 kHz、符号付き 16-bit リトルエンディアン PCM です。WAV には標準のヘッダーが付きます。レスポンスには `X-Audio-Sample-Rate`、`X-Audio-Duration`、`X-Request-Id` が含まれます。
+出力はモノラル、24 kHz、符号付き 16-bit リトルエンディアン PCM です。WAV には標準のヘッダーが付きます。レスポンスには `X-Audio-Sample-Rate` と `X-Request-Id` が含まれ、完全な WAV/PCM レスポンスには `Content-Length` と `X-Audio-Duration` も含まれます。
 
 `TTS_BASE_URL` には `/v1` を付けずに Worker のオリジンを設定し、`TTS_API_KEY` には自分の API キーを設定してください。
 
@@ -102,17 +103,25 @@ client = OpenAI(
 )
 with client.audio.speech.with_streaming_response.create(
     model="chibi-tts", voice="mio", input="今日はいい天気ですね。",
-    response_format="wav",
+    response_format="pcm",
 ) as response:
-    response.stream_to_file("speech.wav")
+    response.stream_to_file("speech.pcm")
 ```
+
+### ストリーミング音声
+
+`response_format=pcm` と `stream_format=sse` を指定すると、発話の合成が完了するたびに音声を順次送信します。サーバーは一度に 1 発話分を保持し、クライアントのバックプレッシャーに従います。ダウンロードをキャンセルすると、後続の合成を停止します。各音声イベントは最大 100 ms 分の PCM です。ネットワーク読み取りではイベントが結合・分割される場合があるため、完全な SSE イベントを解析してから base64 音声をデコードしてください。再生時はモノラル、24 kHz、符号付き 16-bit リトルエンディアンに設定してください。
+
+`speech.audio.delta` イベントの `audio` は base64 PCM です。最後の `speech.audio.done` は `samples`、`sample_rate`、秒単位の `audio_duration` を返します。途中で失敗すると、API エラーを持つ `error` イベントで終了します。クライアントは `speech.audio.done` の受信を確認してください。音声送信前のエラーは HTTP ステータスと JSON を返します。公式 SDK でも `stream_format=sse` を指定してイベントをデコードできます。
+
+ストリーミングでは最終的な長さが未確定のため `Content-Length` と `X-Audio-Duration` を省略します。SSE 音声は発話ごとにピークを制限し、完全な WAV/PCM は元のランタイムと同様に音声全体のピークを制限します。複数発話では両者のゲインが異なる場合があります。`stream_format=audio` は音声全体を合成してから正確な長さを返します。Cloudflare は生の音声ストリームの途中のエラーを正常な EOF として返す場合があるため、SSE の完了とエラーイベントで結果を確認します。WASM の 1 回の推論は発話全体を生成するため、最初の音声はその推論と必要なモデルのコールドロードを待ちます。
 
 `GET /v1/models` にも同じキーが必要です。`GET /health` は公開の死活確認用で、推論は実行しません。公開ライセンスのモデルファイルはダウンロードできますが、音声 API には常に認証が必要です。
 
 ## 制限と Free プランの利用
 
 - 日本語の読み上げと 2 種類の声に対応しています。中国語の TTS、感情の指定、ゼロショットの音声クローン、MP3 エンコードには対応していません。
-- 音声全体の合成が終わってからレスポンスを返します。SDK のストリーミングダウンロードは利用できますが、音声を生成しながら逐次返す方式は未実装です。
+- SSE は発話の合成ごとに順次送信し、公式 SDK でも音声イベントを受信できます。
 - リクエスト本文は最大 8 KiB、出力音声は最大 30 秒です。出力が上限を超えた場合は、途中で切り捨てずにエラーを返します。
 - デフォルトでは固定の DO を 1 つ使い、サービス全体で 1 日 1,000 回まで合成を試行できます。カウンターは SQLite に保存され、オブジェクトがメモリから退避されても保持されます。毎日 00:00 UTC にリセットされます。合成処理に入ったリクエストは、その後に失敗した場合も回数に含まれます。
 - `TTS_SHARDS` は 1〜8、`TTS_DAILY_REQUESTS_PER_SHARD` は 1〜10,000 を指定できます。シャードを増やすと合計回数の上限も増えますが、CPU の並列処理能力が増える保証はありません。

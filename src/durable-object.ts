@@ -4,6 +4,7 @@ import { encodeAudio } from './audio.ts';
 import { getEngine } from './engine.ts';
 import { ApiError, errorResponse } from './errors.ts';
 import { readSpeech } from './request.ts';
+import { streamAudio } from './stream.ts';
 
 export class TtsEngine extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
@@ -31,8 +32,14 @@ export class TtsEngine extends DurableObject<Env> {
         throw new ApiError(404, 'The requested endpoint does not exist.', 'not_found');
       }
       const speech = await readSpeech(request);
+      request.signal.throwIfAborted();
       this.consumeQuota();
-      const { audio, sampleRate } = (await getEngine(this.env)).speak(speech);
+      const engine = await getEngine(this.env);
+      request.signal.throwIfAborted();
+      if (speech.stream_format === 'sse') {
+        return streamAudio(engine.chunks(speech), engine.sampleRate, requestId, request.signal);
+      }
+      const { audio, sampleRate } = engine.speak(speech);
       const body = encodeAudio(audio, sampleRate, speech.response_format);
       return new Response(body, { headers: {
         'Content-Type': speech.response_format === 'wav' ? 'audio/wav' : 'audio/pcm',

@@ -29,12 +29,14 @@ test('valid requests forward normalized parameters, without forwarding client cr
   const { env, calls } = environment();
   const response = await handleRequest(request({ input: '  ＡＩの声です。  ' }), env as never);
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  assert.equal(response.headers.get('Cache-Control'), 'no-store, no-transform');
   assert.ok(response.headers.get('X-Request-Id'));
   assert.equal(calls.length, 1);
   assert.equal(calls[0].name, 'tts-v1:0');
   assert.equal(calls[0].request.headers.get('Authorization'), null);
-  assert.deepEqual(await calls[0].request.json(), { model: 'chibi-tts', input: 'AIの声です。', voice: 'mio', speed: 1, response_format: 'wav' });
+  assert.deepEqual(await calls[0].request.json(), {
+    model: 'chibi-tts', input: 'AIの声です。', voice: 'mio', speed: 1, response_format: 'wav', stream_format: 'audio',
+  });
 });
 
 test('wrong credentials and missing configuration never invoke inference', async () => {
@@ -55,13 +57,44 @@ test('invalid parameters are rejected before invoking the DO', async () => {
     { input: 'こんにちは', voice: 'alloy' }, { input: 'こんにちは', voice: null },
     { input: 'こんにちは', response_format: 'mp3' }, { input: 'こんにちは', speed: null },
     { input: 'こんにちは', speed: 0.1 }, { input: 'こんにちは', speed: '1' },
-    { input: 'こんにちは', instructions: 'whisper' }];
+    { input: 'こんにちは', instructions: 'whisper' },
+    { input: 'こんにちは', stream_format: null }, { input: 'こんにちは', stream_format: 'json' },
+    { input: 'こんにちは', stream_format: 'sse', response_format: 'wav' }];
   for (const body of bodies) {
     const { env, calls } = environment();
     const response = await handleRequest(request(body), env as never);
     assert.equal(response.status, 400, JSON.stringify(body));
     assert.equal(calls.length, 0);
   }
+});
+
+test('SSE parameters and downstream streams pass through the ordinary Worker', async () => {
+  let canceled = false;
+  let forwarded: Request | undefined;
+  const env = {
+    TTS_API_KEY: 'local-test-key',
+    TTS_ENGINE: {
+      idFromName() { return 'tts-v1:0'; },
+      get() { return { async fetch(internal: Request) {
+        forwarded = internal;
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new Uint8Array([1, 2]));
+          },
+          cancel() { canceled = true; },
+        });
+        return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
+      } }; },
+    },
+  };
+  const response = await handleRequest(request({ input: 'こんにちは。', response_format: 'pcm', stream_format: 'sse' }), env as never);
+  assert.equal(response.headers.get('Content-Type'), 'text/event-stream');
+  assert.equal(response.headers.get('Content-Length'), null);
+  assert.equal((await forwarded!.json()).stream_format, 'sse');
+  const reader = response.body!.getReader();
+  assert.deepEqual((await reader.read()).value, new Uint8Array([1, 2]));
+  await reader.cancel();
+  assert.equal(canceled, true);
 });
 
 test('both bounds of speed and the raw character limit are supported', () => {
