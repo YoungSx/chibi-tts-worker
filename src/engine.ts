@@ -61,11 +61,14 @@ class SpeechEngine {
     return [utterance];
   }
 
-  speak(request: SpeechRequest): { audio: Float32Array; sampleRate: number } {
+  get sampleRate(): number {
+    return this.synthesizer.sample_rate();
+  }
+
+  *chunks(request: SpeechRequest): Generator<Float32Array, void> {
     const voice = this.synthesizer.voices().indexOf(request.voice);
     if (voice < 0) throw new Error('The configured model is missing a supported voice.');
-    const sampleRate = this.synthesizer.sample_rate();
-    const chunks: Float32Array[] = [];
+    const sampleRate = this.sampleRate;
     let count = 0;
     for (const sentence of sentences(finished(request.input))) {
       for (const utterance of this.utterances(sentence)) {
@@ -75,14 +78,19 @@ class SpeechEngine {
         if (count > MAX_AUDIO_SECONDS * sampleRate) {
           throw new ApiError(400, `The output would exceed ${MAX_AUDIO_SECONDS} seconds; shorten input or increase speed.`, 'audio_too_long', 'input');
         }
-        chunks.push(audio);
+        yield audio;
       }
     }
     if (!count) throw new ApiError(422, 'input must contain text the Japanese model can pronounce.', 'unreadable_input', 'input');
+  }
+
+  speak(request: SpeechRequest): { audio: Float32Array; sampleRate: number } {
+    const chunks = [...this.chunks(request)];
+    const count = chunks.reduce((total, chunk) => total + chunk.length, 0);
     const audio = new Float32Array(count);
     let offset = 0;
     for (const chunk of chunks) { audio.set(chunk, offset); offset += chunk.length; }
-    return { audio, sampleRate };
+    return { audio, sampleRate: this.sampleRate };
   }
 }
 

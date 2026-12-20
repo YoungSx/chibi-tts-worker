@@ -7,12 +7,14 @@ export const MAX_BODY_BYTES = 8192;
 export const MAX_AUDIO_SECONDS = 30;
 export type Voice = typeof VOICES[number];
 export type AudioFormat = 'wav' | 'pcm';
+export type StreamFormat = 'audio' | 'sse';
 export interface SpeechRequest {
   model: typeof MODEL;
   input: string;
   voice: Voice;
   speed: number;
   response_format: AudioFormat;
+  stream_format: StreamFormat;
 }
 
 function invalid(message: string, param: string): never {
@@ -24,7 +26,7 @@ export function validateSpeech(value: unknown): SpeechRequest {
     throw new ApiError(400, 'The request body must be a JSON object.', 'invalid_json');
   }
   const object = value as Record<string, unknown>;
-  const keys = new Set(['model', 'input', 'voice', 'speed', 'response_format']);
+  const keys = new Set(['model', 'input', 'voice', 'speed', 'response_format', 'stream_format']);
   for (const key of Object.keys(object)) if (!keys.has(key)) invalid(`Unsupported parameter: ${key}.`, key);
   if (typeof object.input !== 'string' || !object.input.trim()) invalid('input must be a nonempty string.', 'input');
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(object.input)) {
@@ -40,11 +42,14 @@ export function validateSpeech(value: unknown): SpeechRequest {
   if (voice !== 'mio' && voice !== 'yamato') invalid('voice must be mio or yamato.', 'voice');
   const format = object.response_format === undefined ? 'wav' : object.response_format;
   if (format !== 'wav' && format !== 'pcm') invalid('response_format must be wav or pcm.', 'response_format');
+  const streamFormat = object.stream_format === undefined ? 'audio' : object.stream_format;
+  if (streamFormat !== 'audio' && streamFormat !== 'sse') invalid('stream_format must be audio or sse.', 'stream_format');
+  if (streamFormat === 'sse' && format !== 'pcm') invalid('SSE audio requires response_format=pcm.', 'response_format');
   const speed = object.speed === undefined ? 1 : object.speed;
   if (typeof speed !== 'number' || !Number.isFinite(speed) || speed < 0.5 || speed > 2) {
     invalid('speed must be a number between 0.5 and 2.', 'speed');
   }
-  return { model: MODEL, input, voice, speed, response_format: format };
+  return { model: MODEL, input, voice, speed, response_format: format, stream_format: streamFormat };
 }
 
 export async function readSpeech(request: Request): Promise<SpeechRequest> {

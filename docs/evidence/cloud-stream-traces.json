@@ -1,0 +1,44 @@
+{
+  "records": [
+    {
+      "executionModel": "durableObject",
+      "cpuMs": 321,
+      "wallMs": 404,
+      "outcome": "ok",
+      "status": 200,
+      "exceptionTypes": []
+    },
+    {
+      "executionModel": "stateless",
+      "cpuMs": 1,
+      "wallMs": 154,
+      "outcome": "ok",
+      "status": 200,
+      "exceptionTypes": []
+    },
+    {
+      "executionModel": "durableObject",
+      "cpuMs": 265,
+      "wallMs": 282,
+      "outcome": "ok",
+      "status": 200,
+      "exceptionTypes": []
+    },
+    {
+      "executionModel": "stateless",
+      "cpuMs": 3,
+      "wallMs": 288,
+      "outcome": "canceled",
+      "status": 200,
+      "exceptionTypes": []
+    },
+    {
+      "executionModel": "stateless",
+      "cpuMs": 0,
+      "wallMs": 0,
+      "outcome": "ok",
+      "status": 200,
+      "exceptionTypes": []
+    }
+  ]
+}

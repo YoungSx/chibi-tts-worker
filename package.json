@@ -13,7 +13,7 @@
     "dev": "npm run models && wrangler dev",
     "typecheck": "npm run models && tsc --noEmit",
     "build": "npm run models && node scripts/clean-dist.mjs && wrangler deploy --dry-run --outdir dist",
-    "test:unit": "node --test test/api.test.ts test/audio.test.ts",
+    "test:unit": "node --test test/api.test.ts test/audio.test.ts test/stream.test.ts",
     "test:integration": "node --test test/integration.test.mjs",
     "test": "npm run typecheck && npm run test:unit && npm run build && npm run test:integration",
     "deploy": "npm run models && wrangler deploy",

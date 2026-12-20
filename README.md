@@ -77,8 +77,9 @@ Wrangler prints your Worker URL. The deployment name defaults to `chibi-tts-api`
 | `voice` | `mio` (default) or `yamato` |
 | `speed` | 0.5–2, default 1 |
 | `response_format` | `wav` (default) or `pcm` |
+| `stream_format` | `audio` (default) or `sse`. SSE requires `response_format=pcm` |
 
-Output is mono, 24 kHz, signed 16-bit little-endian PCM. WAV includes a standard header. Responses provide `X-Audio-Sample-Rate`, `X-Audio-Duration`, and `X-Request-Id`.
+Output is mono, 24 kHz, signed 16-bit little-endian PCM. WAV includes a standard header. Responses provide `X-Audio-Sample-Rate` and `X-Request-Id`. Complete WAV/PCM responses also provide `Content-Length` and `X-Audio-Duration`.
 
 Set `TTS_BASE_URL` to your Worker origin, without `/v1`, and set `TTS_API_KEY` to your private key:
 
@@ -102,18 +103,35 @@ client = OpenAI(
 )
 with client.audio.speech.with_streaming_response.create(
     model="chibi-tts", voice="mio", input="今日はいい天気ですね。",
-    response_format="wav",
+    response_format="pcm",
 ) as response:
-    response.stream_to_file("speech.wav")
+    response.stream_to_file("speech.pcm")
 ```
+
+### Streaming audio
+
+With `response_format=pcm` and `stream_format=sse`, audio is sent as each utterance finishes synthesizing. The server holds one utterance at a time, follows downstream backpressure, and stops further synthesis when the client cancels. Each audio event contains at most 100 ms of PCM. Network reads can combine or split events, so consumers should parse complete SSE events before decoding their base64 audio. PCM playback needs mono 24 kHz signed 16-bit little-endian audio.
+
+For SSE, send `response_format=pcm` and `stream_format=sse` to the same endpoint.
+
+```bash
+curl --no-buffer --fail-with-body "$TTS_BASE_URL/v1/audio/speech" \
+  -H "Authorization: Bearer $TTS_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data '{"input":"こんにちは。音声を少しずつ届けます。","response_format":"pcm","stream_format":"sse"}'
+```
+
+`speech.audio.delta` events carry base64 PCM in `audio`. A single `speech.audio.done` event supplies `samples`, `sample_rate`, and `audio_duration` in seconds. An `error` event carries the structured API error and ends the stream without a completion event. Clients should require `speech.audio.done` before accepting an SSE result as complete. Before audio starts, failures use the usual HTTP status and JSON error.
+
+Streaming responses omit `Content-Length` and `X-Audio-Duration` because the final length is unknown. SSE PCM peak limiting applies to each utterance. Complete WAV/PCM responses apply the upstream limiter to the whole clip, so their gain can differ from SSE audio. With `stream_format=audio`, synthesis completes before audio is returned with its exact length. Cloudflare can expose a failed raw stream as a successful EOF, so SSE supplies explicit completion and error events for incremental synthesis. Each WASM synthesis call produces a complete utterance, and the first audio event waits for that call and any cold model loading.
 
 `GET /v1/models` requires the same key. `GET /health` is public liveness only and does not run inference. The publicly licensed model assets are downloadable; the speech API always requires authentication.
 
 ## Limits and Free plan usage
 
 - Japanese speech with two voices. No Chinese TTS, emotion instructions, zero-shot voice cloning, or MP3 encoding.
-- Complete synthesis finishes before the response starts. SDK streaming downloads work, but incremental audio generation is not implemented.
-- Request bodies are limited to 8 KiB; audio output is limited to 30 seconds. Excess output returns an error instead of being truncated.
+- SSE supports incremental delivery between utterance synthesis calls. The official SDK accepts `response_format=pcm` and `stream_format=sse`, and clients decode the audio events.
+- Request bodies are limited to 8 KiB and audio output to 30 seconds. Excess output terminates a stream with an error or returns a JSON error for WAV.
 - Defaults: one fixed DO and 1,000 synthesis attempts per day, shared by the service. SQLite preserves the counter across eviction; it resets at 00:00 UTC. Attempts that enter synthesis count even if they later fail.
 - `TTS_SHARDS` accepts 1–8 and `TTS_DAILY_REQUESTS_PER_SHARD` accepts 1–10,000. More shards increase the total allowance, but do not guarantee more parallel CPU capacity.
 
