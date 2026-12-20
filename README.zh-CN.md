@@ -1,6 +1,6 @@
 # chibi-tts-worker
 
-[English](README.md) · 简体中文
+[English](README.md) · 简体中文 · [日本語](README.ja.md)
 
 基于 chibi-tts / chibi-yomi 的日语服务器 TTS API。入口 Worker 做鉴权与输入检查，SQLite Durable Object 运行上游 Rust/WASM，模型通过 Cloudflare Static Assets 绑定加载。运行时不调用外部模型服务。
 

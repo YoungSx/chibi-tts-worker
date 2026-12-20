@@ -3,7 +3,7 @@
 [![CI](https://github.com/YoungSx/chibi-tts-worker/actions/workflows/ci.yml/badge.svg)](https://github.com/YoungSx/chibi-tts-worker/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-English · [简体中文](README.zh-CN.md)
+English · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
 A Japanese text-to-speech API for Cloudflare Workers, using the unmodified [chibi-tts and chibi-yomi](https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/) WASM runtimes. A SQLite Durable Object runs inference, and Cloudflare Static Assets supplies the pinned models. Runtime requests stay on Cloudflare; no GPU server or external TTS API is needed.
 
