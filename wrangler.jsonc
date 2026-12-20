@@ -1,0 +1,13 @@
+{
+  "name": "chibi-tts-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-16",
+  "workers_dev": true,
+  "assets": { "directory": "models", "binding": "ASSETS", "run_worker_first": ["/v1/*", "/health"] },
+  "vars": { "TTS_SHARDS": "1", "TTS_DAILY_REQUESTS_PER_SHARD": "1000" },
+  "durable_objects": {
+    "bindings": [{ "name": "TTS_ENGINE", "class_name": "TtsEngine" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TtsEngine"] }],
+  "observability": { "enabled": false }
+}

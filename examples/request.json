@@ -1,0 +1,7 @@
+{
+  "model": "chibi-tts",
+  "input": "今日はいい天気ですね。",
+  "voice": "mio",
+  "speed": 1,
+  "response_format": "wav"
+}

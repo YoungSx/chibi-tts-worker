@@ -1,0 +1,106 @@
+[
+  {
+    "kind": "entry_worker",
+    "execution_model": "stateless",
+    "cpu_ms": 0,
+    "wall_ms": 0,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "entry_worker",
+    "execution_model": "stateless",
+    "cpu_ms": 1,
+    "wall_ms": 1,
+    "outcome": "ok",
+    "status": 401
+  },
+  {
+    "kind": "entry_worker",
+    "execution_model": "stateless",
+    "cpu_ms": 0,
+    "wall_ms": 1,
+    "outcome": "ok",
+    "status": 400
+  },
+  {
+    "kind": "durable_object",
+    "execution_model": "durableObject",
+    "cpu_ms": 203,
+    "wall_ms": 860,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "entry_worker",
+    "execution_model": "stateless",
+    "cpu_ms": 2,
+    "wall_ms": 1003,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "durable_object",
+    "execution_model": "durableObject",
+    "cpu_ms": 103,
+    "wall_ms": 113,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "entry_worker",
+    "execution_model": "stateless",
+    "cpu_ms": 1,
+    "wall_ms": 124,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "durable_object",
+    "execution_model": "durableObject",
+    "cpu_ms": 90,
+    "wall_ms": 100,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "entry_worker",
+    "execution_model": "stateless",
+    "cpu_ms": 0,
+    "wall_ms": 110,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "durable_object",
+    "execution_model": "durableObject",
+    "cpu_ms": 104,
+    "wall_ms": 115,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "entry_worker",
+    "execution_model": "stateless",
+    "cpu_ms": 0,
+    "wall_ms": 123,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "durable_object",
+    "execution_model": "durableObject",
+    "cpu_ms": 120,
+    "wall_ms": 170,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "kind": "entry_worker",
+    "execution_model": "stateless",
+    "cpu_ms": 1,
+    "wall_ms": 181,
+    "outcome": "ok",
+    "status": 200
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "voice": "mio",
+    "speed": 1,
+    "status": 200,
+    "samples": 48384,
+    "audioSeconds": 2.016,
+    "wallMs": 356.6242629999999,
+    "sha256": "9b39531a99ef60c6ad8c882d7b28531372c0b30979d2f412ab819f0e12afda85",
+    "upstreamPcmByteExact": true
+  },
+  {
+    "voice": "yamato",
+    "speed": 1,
+    "status": 200,
+    "samples": 40448,
+    "audioSeconds": 1.6853333333333333,
+    "wallMs": 175.22033699999997,
+    "sha256": "923f06a99676746074483cd6662bd147a34b668071dc5bdabefd56e98ac49e3a",
+    "upstreamPcmByteExact": true
+  },
+  {
+    "voice": "mio",
+    "speed": 1.5,
+    "status": 200,
+    "samples": 32256,
+    "audioSeconds": 1.344,
+    "wallMs": 148.51298300000008,
+    "sha256": "c33019f3bfa43f820fad575f36358bcb32aaf275a024aa314020faf52efc9461",
+    "upstreamPcmByteExact": true
+  }
+]

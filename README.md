@@ -1,0 +1,136 @@
+# chibi-tts-worker
+
+[![CI](https://github.com/YoungSx/chibi-tts-worker/actions/workflows/ci.yml/badge.svg)](https://github.com/YoungSx/chibi-tts-worker/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+
+English · [简体中文](README.zh-CN.md)
+
+A Japanese text-to-speech API for Cloudflare Workers, using the unmodified [chibi-tts and chibi-yomi](https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/) WASM runtimes. A SQLite Durable Object runs inference, and Cloudflare Static Assets supplies the pinned models. Runtime requests stay on Cloudflare; no GPU server or external TTS API is needed.
+
+The service has been tested on Workers Free with real audio and the official OpenAI Python SDK. The tested PCM outputs match the upstream runtime byte for byte. See [validation records](docs/deployment-validation.md) for the scope of those checks.
+
+[Listen to mio](examples/mio.wav) · [Sample transcript](examples/mio.txt)
+
+## Architecture
+
+```text
+Client → Worker (authentication and validation) → SQLite Durable Object (WASM inference) → WAV / PCM
+                                                       ↓
+                                                Static Assets (models)
+```
+
+The Worker stays within the small CPU budget of Workers Free. Model loading, synthesis, and audio encoding run in the Durable Object. The model weights, Japanese frontend, and Rust/WASM kernels come from `chibi-runtime@0.2.0` without modification. This repository adds the server adapter and API, not a new speech model.
+
+## Quick start
+
+Requires Node.js 24 or later.
+
+```bash
+git clone https://github.com/YoungSx/chibi-tts-worker.git
+cd chibi-tts-worker
+npm ci
+npm test
+```
+
+`npm test` downloads the pinned int4 weights and dictionary, verifies their sizes and SHA-256 hashes, checks TypeScript and API boundaries, builds the Worker, and runs real workerd integration tests against upstream PCM. It does not need Cloudflare credentials or deploy a service.
+
+For local development, copy `.dev.vars.example` to `.dev.vars`, replace its `TTS_API_KEY`, then run:
+
+```bash
+npm run dev
+```
+
+## Deploy to your account
+
+SQLite Durable Objects and Static Assets have Free plan allowances. The project does not require Workers AI, R2, or an external database. Deployment does not upgrade your account plan.
+
+```bash
+npx wrangler login
+npm run key
+npm run build
+npm run deploy
+npx wrangler secret put TTS_API_KEY < .secrets/api-key
+```
+
+Wrangler prints your Worker URL. The deployment name defaults to `chibi-tts-api`; change `name` in `wrangler.jsonc` if you need another name. The API returns 503 until its secret is configured.
+
+`npm run key` generates a 256-bit random key in `.secrets/api-key`, with file permissions 0600. It does not print the key or overwrite an existing one. Private keys, local deployment snapshots, model binaries, and generated test output are excluded from Git.
+
+## API
+
+`POST /v1/audio/speech` accepts OpenAI-style fields. Use `Authorization: Bearer <your API key>` and `Content-Type: application/json`.
+
+```json
+{
+  "model": "chibi-tts",
+  "input": "今日はいい天気ですね。",
+  "voice": "mio",
+  "speed": 1,
+  "response_format": "wav"
+}
+```
+
+| Field | Supported values |
+| --- | --- |
+| `input` | Required; at most 160 Unicode code points, including after NFKC normalization |
+| `model` | `chibi-tts`, the default |
+| `voice` | `mio` (default) or `yamato` |
+| `speed` | 0.5–2, default 1 |
+| `response_format` | `wav` (default) or `pcm` |
+
+Output is mono, 24 kHz, signed 16-bit little-endian PCM. WAV includes a standard header. Responses provide `X-Audio-Sample-Rate`, `X-Audio-Duration`, and `X-Request-Id`.
+
+Set `TTS_BASE_URL` to your Worker origin, without `/v1`, and set `TTS_API_KEY` to your private key:
+
+```bash
+curl --fail-with-body "$TTS_BASE_URL/v1/audio/speech" \
+  -H "Authorization: Bearer $TTS_API_KEY" \
+  -H "Content-Type: application/json" \
+  --data @examples/request.json \
+  --output speech.wav
+```
+
+With the official OpenAI Python SDK:
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url=os.environ["TTS_BASE_URL"] + "/v1",
+    api_key=os.environ["TTS_API_KEY"],
+)
+with client.audio.speech.with_streaming_response.create(
+    model="chibi-tts", voice="mio", input="今日はいい天気ですね。",
+    response_format="wav",
+) as response:
+    response.stream_to_file("speech.wav")
+```
+
+`GET /v1/models` requires the same key. `GET /health` is public liveness only and does not run inference. The publicly licensed model assets are downloadable; the speech API always requires authentication.
+
+## Limits and Free plan usage
+
+- Japanese speech with two voices. No Chinese TTS, emotion instructions, zero-shot voice cloning, or MP3 encoding.
+- Complete synthesis finishes before the response starts. SDK streaming downloads work, but incremental audio generation is not implemented.
+- Request bodies are limited to 8 KiB; audio output is limited to 30 seconds. Excess output returns an error instead of being truncated.
+- Defaults: one fixed DO and 1,000 synthesis attempts per day, shared by the service. SQLite preserves the counter across eviction; it resets at 00:00 UTC. Attempts that enter synthesis count even if they later fail.
+- `TTS_SHARDS` accepts 1–8 and `TTS_DAILY_REQUESTS_PER_SHARD` accepts 1–10,000. More shards increase the total allowance, but do not guarantee more parallel CPU capacity.
+
+The documented DO Free allowances include 100,000 requests and 13,000 GB-s of active duration per day. These and other platform allowances are shared with your account's other services. The application quota is a request guard, not an account-wide spending limit. Large-concurrency load testing and the full platform CPU timeout are outside the current validation scope.
+
+Errors use an OpenAI-style JSON structure: 400 for invalid parameters/JSON, 401 for authentication, 413 for oversized bodies, 415 for content type, 422 for unreadable input, 429 for the daily quota, and 503 for an unavailable or unconfigured service.
+
+After deployment, `npm run smoke` checks your endpoint using `TTS_BASE_URL` and either `TTS_API_KEY` or `.secrets/api-key`. If local upstream reference samples exist, it also compares cloud PCM with them.
+
+## Credits and license
+
+Apache-2.0. See [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). Model weights retain their upstream licenses and are fetched at build time, not distributed in this Git repository.
+
+- [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime) — Rust/WASM inference and Japanese frontend
+- [chibi-tts](https://huggingface.co/simulacra-inc/chibi-tts) / [chibi-yomi](https://huggingface.co/simulacra-inc/chibi-yomi) — model weights and dictionary
+- [Original article](https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/)
+- [DO limits](https://developers.cloudflare.com/durable-objects/platform/limits/) / [pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+- [Architecture](docs/architecture.md) / [validation](docs/deployment-validation.md) / [contributing](CONTRIBUTING.md)
+
+This is a community integration, not an official OpenAI, Cloudflare, or Simulacra service.

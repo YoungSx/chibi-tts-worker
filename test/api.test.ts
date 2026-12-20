@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { handleRequest } from '../src/api.ts';
+import { MAX_BODY_BYTES, MAX_INPUT_CHARS, validateSpeech } from '../src/request.ts';
+
+function environment(key: string | undefined = 'local-test-key') {
+  const calls: Array<{ name: string; request: Request }> = [];
+  let name = '';
+  const env = {
+    TTS_API_KEY: key,
+    TTS_ENGINE: {
+      idFromName(value: string) { name = value; return value; },
+      get() { return { async fetch(request: Request) {
+        calls.push({ name, request });
+        return new Response(new Uint8Array([1, 2]), { headers: { 'Content-Type': 'audio/wav' } });
+      } }; },
+    },
+  };
+  return { env, calls };
+}
+
+function request(body: unknown, headers: Record<string, string> = {}) {
+  return new Request('https://api.test/v1/audio/speech', { method: 'POST',
+    headers: { 'Authorization': 'Bearer local-test-key', 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body) });
+}
+
+test('valid requests forward normalized parameters, without forwarding client credentials', async () => {
+  const { env, calls } = environment();
+  const response = await handleRequest(request({ input: '  ＡＩの声です。  ' }), env as never);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  assert.ok(response.headers.get('X-Request-Id'));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].name, 'tts-v1:0');
+  assert.equal(calls[0].request.headers.get('Authorization'), null);
+  assert.deepEqual(await calls[0].request.json(), { model: 'chibi-tts', input: 'AIの声です。', voice: 'mio', speed: 1, response_format: 'wav' });
+});
+
+test('wrong credentials and missing configuration never invoke inference', async () => {
+  for (const [key, authorization, status] of [['local-test-key', 'Bearer incorrect', 401], ['', 'Bearer local-test-key', 503]]) {
+    const { env, calls } = environment(String(key));
+    const response = await handleRequest(request({ input: 'こんにちは。' }, { Authorization: String(authorization) }), env as never);
+    assert.equal(response.status, status);
+    assert.equal(calls.length, 0);
+    const body = await response.json();
+    assert.ok(body.error.code);
+    assert.ok(!JSON.stringify(body).includes('local-test-key'));
+  }
+});
+
+test('invalid parameters are rejected before invoking the DO', async () => {
+  const bodies = [null, [], {}, { input: '' }, { input: 'あ'.repeat(MAX_INPUT_CHARS + 1) },
+    { input: '㍿'.repeat(50) }, { input: 'こんにちは\u0000' }, { input: 'こんにちは', model: null },
+    { input: 'こんにちは', voice: 'alloy' }, { input: 'こんにちは', voice: null },
+    { input: 'こんにちは', response_format: 'mp3' }, { input: 'こんにちは', speed: null },
+    { input: 'こんにちは', speed: 0.1 }, { input: 'こんにちは', speed: '1' },
+    { input: 'こんにちは', instructions: 'whisper' }];
+  for (const body of bodies) {
+    const { env, calls } = environment();
+    const response = await handleRequest(request(body), env as never);
+    assert.equal(response.status, 400, JSON.stringify(body));
+    assert.equal(calls.length, 0);
+  }
+});
+
+test('both bounds of speed and the raw character limit are supported', () => {
+  assert.equal(validateSpeech({ input: 'あ'.repeat(MAX_INPUT_CHARS), speed: 0.5 }).speed, 0.5);
+  assert.equal(validateSpeech({ input: 'こんにちは', speed: 2, response_format: 'pcm' }).response_format, 'pcm');
+});
+
+test('oversized bodies, including a forged small Content-Length, are rejected', async () => {
+  for (const headers of [{}, { 'Content-Length': '1' }, { 'Content-Length': String(MAX_BODY_BYTES + 1) }]) {
+    const { env, calls } = environment();
+    const response = await handleRequest(request({ input: 'a'.repeat(MAX_BODY_BYTES) }, headers), env as never);
+    assert.equal(response.status, 413);
+    assert.equal(calls.length, 0);
+  }
+});
+
+test('malformed JSON and unsupported content types return structured errors', async () => {
+  const { env, calls } = environment();
+  const malformed = request({ input: 'こんにちは' });
+  const response = await handleRequest(new Request(malformed, { body: '{broken' }), env as never);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error.code, 'invalid_json');
+  assert.equal((await handleRequest(request({}, { 'Content-Type': 'text/plain' }), env as never)).status, 415);
+  assert.equal(calls.length, 0);
+});
+
+test('liveness remains available without a configured key and methods advertise the correct Allow header', async () => {
+  const { env, calls } = environment('');
+  assert.equal((await handleRequest(new Request('https://api.test/health'), env as never)).status, 200);
+  assert.equal((await handleRequest(new Request('https://api.test/missing'), env as never)).status, 404);
+  const authorized = environment();
+  const speech = await handleRequest(new Request('https://api.test/v1/audio/speech', { headers: { Authorization: 'Bearer local-test-key' } }), authorized.env as never);
+  assert.equal(speech.status, 405);
+  assert.equal(speech.headers.get('Allow'), 'POST');
+  const models = await handleRequest(new Request('https://api.test/v1/models', { method: 'POST', headers: { Authorization: 'Bearer local-test-key' } }), authorized.env as never);
+  assert.equal(models.status, 405);
+  assert.equal(models.headers.get('Allow'), 'GET');
+  assert.equal(calls.length, 0);
+});

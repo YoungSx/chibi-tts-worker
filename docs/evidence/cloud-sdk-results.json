@@ -1,0 +1,11 @@
+{
+  "sdk_version": "2.41.0",
+  "status": 200,
+  "sample_rate": 24000,
+  "channels": 1,
+  "sample_width": 2,
+  "frames": 48384,
+  "audio_seconds": 2.016,
+  "upstream_byte_exact": true,
+  "sha256": "9b39531a99ef60c6ad8c882d7b28531372c0b30979d2f412ab819f0e12afda85"
+}

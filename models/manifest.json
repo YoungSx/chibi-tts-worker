@@ -1,0 +1,53 @@
+{
+  "runtime": "chibi-runtime@0.2.0",
+  "models": [
+    {
+      "name": "chibi-tts",
+      "crate": "tts",
+      "repository": "simulacra-inc/chibi-tts",
+      "type": "int4",
+      "revision": "f1d97065f3bd87586e2af41aef24e9acc8569c95",
+      "files": [
+        {
+          "type": "int8",
+          "file": "chibi-runtime/chibi-tts-int8.gguf",
+          "size": 5050656,
+          "sha256": "38b778d93e4defa6567f4ecf976be129b7e39ae456b16996d4a2fe670a248b66"
+        },
+        {
+          "type": "int4",
+          "file": "chibi-runtime/chibi-tts-int4.gguf",
+          "size": 3100096,
+          "sha256": "1679d028b8a70e3fe5838b1b96be94ec3f97dd375dfd7122b038b9cdd1004fe2"
+        }
+      ]
+    },
+    {
+      "name": "chibi-yomi",
+      "crate": "yomi",
+      "repository": "simulacra-inc/chibi-yomi",
+      "type": "int4",
+      "revision": "d76d99c3c193db5bdd3086cb1723e80fb70749fd",
+      "files": [
+        {
+          "type": "int8",
+          "file": "chibi-runtime/chibi-yomi-int8.gguf",
+          "size": 11232544,
+          "sha256": "340682bf27f951d72f36e963c93589c1267a05eaee698f82f9c539dc345feebc"
+        },
+        {
+          "type": "int4",
+          "file": "chibi-runtime/chibi-yomi-int4.gguf",
+          "size": 6764960,
+          "sha256": "a3257c28c7c8666c9918bcd59e9865098d94382af58bb515198816bade85a873"
+        },
+        {
+          "type": "words",
+          "file": "words.tsv",
+          "size": 193974,
+          "sha256": "81fe65501b38d1428b8b23b721163d4cd80a2add9789f30fa1b66f799c0e5c3e"
+        }
+      ]
+    }
+  ]
+}
