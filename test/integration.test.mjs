@@ -134,7 +134,7 @@ test('both voices and speed control match upstream PCM byte for byte', async () 
     assert.equal(bytes.readUInt16LE(34), 16);
     assert.equal(bytes.readUInt32LE(40), expected.pcm.length);
     assert.ok(expected.pcm.some((byte) => byte !== 0));
-    assert.deepEqual(bytes.subarray(44), expected.pcm);
+    assert.equal(Buffer.compare(bytes.subarray(44), expected.pcm), 0, 'WAV PCM differs from upstream.');
     const result = { ...options, status: response.status, samples: expected.pcm.length / 2,
       audioSeconds: expected.pcm.length / 2 / expected.sampleRate, wallMs,
       sha256: createHash('sha256').update(bytes).digest('hex'), upstreamPcmByteExact: true };
@@ -151,7 +151,7 @@ test('raw PCM and multiple sentences preserve all upstream samples', async () =>
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('Content-Type'), 'audio/pcm');
   assert.equal(response.headers.get('X-Audio-Sample-Rate'), '24000');
-  assert.deepEqual(Buffer.from(await response.arrayBuffer()), expected.pcm);
+  assert.equal(Buffer.compare(Buffer.from(await response.arrayBuffer()), expected.pcm), 0, 'PCM differs from upstream.');
 });
 
 test('complete PCM and streaming SSE preserve their upstream peak-limiting behavior', async () => {
@@ -163,7 +163,7 @@ test('complete PCM and streaming SSE preserve their upstream peak-limiting behav
     const complete = originalPcm(input, options).pcm;
     assert.equal(Number(pcmResponse.headers.get('Content-Length')), complete.length);
     assert.equal(Number(pcmResponse.headers.get('X-Audio-Duration')), Number((complete.length / 2 / 24000).toFixed(6)));
-    assert.deepEqual(Buffer.from(await pcmResponse.arrayBuffer()), complete);
+    assert.equal(Buffer.compare(Buffer.from(await pcmResponse.arrayBuffer()), complete), 0, 'Complete PCM differs from upstream.');
 
     const started = performance.now();
     const response = await speech(mf, { input, ...options, response_format: 'pcm', stream_format: 'sse' });
@@ -187,7 +187,7 @@ test('complete PCM and streaming SSE preserve their upstream peak-limiting behav
     }
     assert.ok(packets.length > 1);
     assert.ok(firstAudioMs < completedMs);
-    assert.deepEqual(Buffer.concat(packets), expected);
+    assert.equal(Buffer.compare(Buffer.concat(packets), expected), 0, 'Streamed PCM differs from upstream.');
     assert.equal(completion.samples, expected.length / 2);
     assert.equal(completion.sample_rate, 24000);
     assert.equal(completion.audio_duration, expected.length / 2 / 24000);
@@ -246,7 +246,7 @@ test('concurrent PCM requests keep both voices and speed settings isolated', asy
     assert.equal(response.status, 200);
     return Buffer.from(await response.arrayBuffer());
   }));
-  for (let i = 0; i < results.length; i++) assert.deepEqual(results[i], expected[i]);
+  for (let i = 0; i < results.length; i++) assert.equal(Buffer.compare(results[i], expected[i]), 0, 'Concurrent PCM differs from upstream.');
 });
 
 test('the audio limit terminates a stream with an error after bounded output', async () => {
@@ -306,4 +306,107 @@ test('the SQLite daily limit survives runtime eviction', async () => {
     await runtime.dispose();
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+
+test('pitch controls and seeds match the upstream WASM synthesizer', async () => {
+  const input = 'こんにちは。';
+  const utterance = reference.utterances(input)[0];
+  const controls = { input, voice: 'mio', speed: 0.25, pitch_shift: -0.1, pitch_range: 0.5, seed: 17, response_format: 'pcm' };
+  const expected = reference.synthesizer.synthesize(Uint32Array.from(utterance.ids), Uint32Array.from(utterance.stress),
+    reference.voices.indexOf('mio'), controls.speed, controls.pitch_shift, controls.pitch_range, controls.seed, new Float32Array(), new Float32Array());
+  limitPeak(expected);
+  const response = await speech(mf, controls);
+  assert.equal(response.status, 200);
+  assert.equal(Buffer.compare(Buffer.from(await response.arrayBuffer()), pcmBytes(expected)), 0, 'Controlled PCM differs from upstream.');
+});
+
+test('readings, dictionary overrides and explicit pronunciation remain request scoped', async () => {
+  const post = (path, value) => mf.dispatchFetch(`https://api.test${path}`, { method: 'POST',
+    headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+  const input = '変更をreviewしました。';
+  const baseline = await (await post('/v1/audio/readings', { input })).json();
+  const changed = await (await post('/v1/audio/readings', { input, dictionary: { review: 'テスト' } })).json();
+  assert.notDeepEqual(changed.segments[0].symbols, baseline.segments[0].symbols);
+  assert.deepEqual(await (await post('/v1/audio/readings', { input })).json(), baseline);
+  const reading = "ハシ'オ/ワタル";
+  const request = { input: '橋を渡る。', reading, response_format: 'pcm', stream_format: 'sse', include_metadata: true };
+  const response = await speech(mf, request);
+  let segments = 0;
+  for await (const event of audioEvents(response)) {
+    if (event.segment) {
+      segments++;
+      assert.equal(event.segment.reading, reading);
+      assert.equal(event.segment.durations.length, event.segment.ids.length);
+      assert.equal(event.segment.durations.reduce((sum, duration) => sum + duration, 0) * 256, event.segment.sample_end - event.segment.sample_start);
+    }
+  }
+  assert.equal(segments, 1);
+  const skipped = await speech(mf, { input: 'こんにちは。Ω。', skip_unreadable: true, response_format: 'pcm' });
+  assert.equal(skipped.status, 200);
+  assert.equal(Buffer.compare(Buffer.from(await skipped.arrayBuffer()), originalPcm('こんにちは。', { voice: 'mio', speed: 1 }).pcm), 0, 'Readable PCM differs from upstream.');
+});
+
+test('int8 models and more than 160 characters synthesize complete audio', async () => {
+  const response = await speech(mf, { input: 'こんにちは。', model: 'chibi-tts:int8', reader_model: 'chibi-yomi:int8', speed: 4 });
+  assert.equal(response.status, 200, await response.text());
+  const long = await speech(mf, { input: '今日はいい天気ですね。'.repeat(20), speed: 4, max_audio_seconds: 120 });
+  const bytes = Buffer.from(await long.arrayBuffer());
+  assert.equal(long.status, 200, bytes.toString());
+  assert.equal(bytes.readUInt32LE(40), bytes.length - 44);
+});
+
+
+test('explicit layer 1, fixed durations and stage output match the pinned kernel', async () => {
+  const input = 'こんにちは。';
+  const layer = JSON.parse(reference.reader.read_layer1(input));
+  const basic = await speech(mf, { input, symbols: layer.symbols, pitch: layer.pitch, response_format: 'pcm' });
+  assert.equal(basic.status, 200);
+  assert.equal(Buffer.compare(Buffer.from(await basic.arrayBuffer()), originalPcm(input, { voice: 'mio' }).pcm), 0);
+  const initial = await speech(mf, { input, response_format: 'pcm', stream_format: 'sse', include_metadata: true });
+  let segment;
+  for await (const event of audioEvents(initial)) if (event.segment) segment = event.segment;
+  const fixed = segment.durations.map((duration) => Math.max(1, Math.floor(duration / 2)));
+  const response = await speech(mf, { input, symbols: layer.symbols, pitch: layer.pitch, fixed_durations: fixed,
+    phase_noise: 0.3, response_format: 'pcm', stream_format: 'sse', include_stages: true });
+  let completed;
+  let metadata;
+  for await (const event of audioEvents(response)) {
+    if (event.segment) metadata = event.segment;
+    if (event.type === 'speech.audio.done') completed = event;
+  }
+  assert.deepEqual(metadata.durations, fixed);
+  assert.equal(completed.samples, fixed.reduce((sum, value) => sum + value, 0) * 256);
+  assert.ok(metadata.stages.hidden.length > 0);
+  assert.equal(metadata.stages.prosody.length, fixed.reduce((sum, value) => sum + value, 0) * 3);
+  assert.equal((await speech(mf, { input, fixed_durations: [1] })).status, 400);
+  assert.equal((await speech(mf, { input, fixed_durations: segment.ids.map(() => 0xffffffff) })).status, 400);
+});
+
+test('per-sentence readings and incrementing seeds retain complete audio', async () => {
+  const input = 'こんにちは。こんにちは。';
+  const response = await speech(mf, { input, segments: [{ text: 'こんにちは。', reading: 'コンニチワ' },
+    { text: 'こんにちは。', reading: 'コンニチワ' }], seed_mode: 'increment', seed: 7, response_format: 'pcm' });
+  assert.equal(response.status, 200);
+  assert.ok((await response.arrayBuffer()).byteLength > 0);
+  const normal = await speech(mf, { input: 'こんにちは。', response_format: 'pcm' });
+  const restored = await speech(mf, { input: 'こんにちは。', response_format: 'pcm', phase_noise: 1 });
+  assert.equal(restored.status, 200);
+  const changed = Buffer.from(await restored.arrayBuffer());
+  assert.notEqual(Buffer.compare(changed, Buffer.from(await normal.arrayBuffer())), 0);
+  const again = await speech(mf, { input: 'こんにちは。', response_format: 'pcm' });
+  assert.equal(Buffer.compare(Buffer.from(await again.arrayBuffer()), originalPcm('こんにちは。', { voice: 'mio' }).pcm), 0);
+});
+
+test('reading returns kana and long-vowel metadata with request-specific dictionary replacement', async () => {
+  const post = (value) => mf.dispatchFetch('https://api.test/v1/audio/readings', { method: 'POST',
+    headers: { Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(value) });
+  const first = await post({ input: '変更をreviewしました。', words: 'chibi-yomi-words 2\nreview\tテスト\n' });
+  assert.equal(first.status, 200);
+  const reading = (await first.json()).segments[0];
+  assert.ok(typeof reading.reading === 'string');
+  assert.ok(Array.isArray(reading.long));
+  const without = await post({ input: '変更をreviewしました。', words: false });
+  assert.equal(without.status, 200);
+  assert.notEqual((await without.json()).segments[0].reading, reading.reading);
 });

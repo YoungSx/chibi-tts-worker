@@ -1,0 +1,30 @@
+/* tslint:disable */
+/* eslint-disable */
+export const memory: WebAssembly.Memory;
+export const __wbg_llm_free: (a: number, b: number) => void;
+export const discard_reserved: () => void;
+export const heap: () => [number, number];
+export const llm_begin: (a: number, b: number, c: number) => [number, number, number];
+export const llm_bos: (a: number) => number;
+export const llm_context_size: (a: number) => number;
+export const llm_decode: (a: number, b: number, c: number) => [number, number];
+export const llm_defaults: (a: number) => [number, number];
+export const llm_encode: (a: number, b: number, c: number) => [number, number];
+export const llm_eos: (a: number) => number;
+export const llm_external_cache: (a: number, b: number) => void;
+export const llm_from_reserved: (a: number) => [number, number, number];
+export const llm_kinds: (a: number) => [number, number];
+export const llm_logits_all: (a: number, b: number, c: number) => [number, number, number, number];
+export const llm_next: (a: number, b: number, c: number, d: number, e: number) => [number, number, number];
+export const llm_prefill: (a: number, b: number, c: number) => [number, number, number, number];
+export const llm_reply: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => [number, number, number, number];
+export const llm_reset: (a: number) => void;
+export const reserve: (a: number) => [number, number, number];
+export const reset_peak: () => void;
+export const wasm_memory: () => any;
+export const __wbindgen_malloc: (a: number, b: number) => number;
+export const __wbindgen_free: (a: number, b: number, c: number) => void;
+export const __wbindgen_externrefs: WebAssembly.Table;
+export const __externref_table_dealloc: (a: number) => void;
+export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
+export const __wbindgen_start: () => void;

@@ -7,17 +7,22 @@
     "node": ">=24"
   },
   "scripts": {
-    "models": "node scripts/prepare-models.mjs",
+    "models": "node scripts/prepare-models.mjs && node scripts/prepare-browser.mjs",
     "key": "node scripts/generate-key.mjs",
     "smoke": "node scripts/smoke.mjs",
     "dev": "npm run models && wrangler dev",
     "typecheck": "npm run models && tsc --noEmit",
-    "build": "npm run models && node scripts/clean-dist.mjs && wrangler deploy --dry-run --outdir dist",
+    "build": "npm run models && node scripts/clean-dist.mjs && wrangler deploy --dry-run --outdir dist && wrangler deploy --dry-run --config wrangler.asr.jsonc --outdir dist-asr && wrangler deploy --dry-run --config wrangler.llm.jsonc --outdir dist-llm",
     "test:unit": "node --test test/api.test.ts test/audio.test.ts test/stream.test.ts",
-    "test:integration": "node --test test/integration.test.mjs",
+    "test:integration": "node --test test/integration.test.mjs && node --test test/companions.integration.test.mjs",
     "test": "npm run typecheck && npm run test:unit && npm run build && npm run test:integration",
-    "deploy": "npm run models && wrangler deploy",
-    "check:repository": "node scripts/check-repository.mjs"
+    "deploy": "npm run build && wrangler deploy --config wrangler.asr.jsonc && wrangler deploy --config wrangler.llm.jsonc && wrangler deploy",
+    "check:repository": "node scripts/check-repository.mjs",
+    "import:model": "node scripts/import-model.mjs",
+    "upstream": "node scripts/upstream.mjs",
+    "acceptance": "node --max-old-space-size=512 scripts/acceptance.mjs",
+    "convert:model": "node scripts/convert-model.mjs",
+    "build:runtime": "node scripts/build-runtime.mjs"
   },
   "dependencies": {
     "chibi-runtime": "0.2.0"

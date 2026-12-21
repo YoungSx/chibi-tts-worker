@@ -2,11 +2,14 @@
   "name": "chibi-tts-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["enable_abortsignal_rpc"],
   "workers_dev": true,
-  "assets": { "directory": "models", "binding": "ASSETS", "run_worker_first": ["/v1/*", "/health"] },
+  "assets": { "directory": "models", "binding": "ASSETS", "run_worker_first": ["/v1/*", "/health", "/model-data/*"] },
   "vars": { "TTS_SHARDS": "1", "TTS_DAILY_REQUESTS_PER_SHARD": "1000" },
   "durable_objects": {
-    "bindings": [{ "name": "TTS_ENGINE", "class_name": "TtsEngine" }]
+    "bindings": [{ "name": "TTS_ENGINE", "class_name": "TtsEngine" },
+      { "name": "ASR_ENGINE", "class_name": "AsrEngine", "script_name": "chibi-asr-api" },
+      { "name": "LLM_ENGINE", "class_name": "LlmEngine", "script_name": "chibi-llm-api" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TtsEngine"] }],
   "observability": { "enabled": false }

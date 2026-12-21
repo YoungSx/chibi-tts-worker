@@ -1,6 +1,6 @@
 # Architecture and porting work
 
-The upstream project already provides small, single-threaded SIMD WASM modules. This repository reuses its int4 model files, generated wasm-bindgen glue, Japanese phoneme frontend, and speech kernels unchanged.
+The upstream project already provides small, single-threaded SIMD WASM modules. This repository reuses the pinned model weights, Japanese frontend and model computations. Extended wasm-bindgen interfaces expose advanced TTS controls and reclaim model allocations. LLM contexts can store exact float32 KV data in SQLite and prefill through local DO RPC events.
 
 ## Request path
 
@@ -32,3 +32,9 @@ Static Assets keeps model files out of the Worker bundle and keeps runtime model
 The adapter adds OpenAI-style HTTP fields, authentication, structured errors, input/output limits, incremental PCM delivery, SSE events, and persisted quotas. The model supplies Japanese speech with its existing voices.
 
 The tests compare actual PCM against upstream `Speaker` output using the same pinned SIMD modules. This verifies the adaptation for the tested samples; it is not a benchmark of pronunciation accuracy or a subjective voice-quality evaluation.
+
+## Companion models
+
+ASR and LLM execute in separate Worker isolates and SQLite Durable Objects. The entry Worker authenticates and bounds requests, then calls their DO namespaces. Model assets larger than 16 MiB are split during preparation and copied into reserved WASM memory after each part passes its size and SHA-256 check. The LLM releases its model after each request and uses an explicit DO cancellation RPC for streamed responses.
+
+The browser page runs upstream modules in a Web Worker and selects SIMD through the upstream loader. Mecari runs there, and can supply an explicit reading to server TTS. Offline Python commands are available through the pinned upstream CLI launcher.

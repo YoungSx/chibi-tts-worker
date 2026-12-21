@@ -10,6 +10,9 @@
 
 ## API
 
+新增音高、seed、词典、自定义读音、音素时长、int8、ASR、角色对话和浏览器入口，详见[能力与接口](docs/capabilities.md)。
+
+
 `POST /v1/audio/speech` 使用 OpenAI 风格的请求字段和错误结构，要求 `Authorization: Bearer <API key>`。
 
 ```json
@@ -22,18 +25,18 @@
 }
 ```
 
-- `input`：必填，最多 160 个 Unicode 字符；NFKC 规范化后也需满足这个限制。
+- `input`：必填，最多 4,096 个 Unicode 字符；NFKC 规范化后也需满足这个限制。
 - `model`：`chibi-tts`，可省略。
 - `voice`：`mio` 或 `yamato`，默认 `mio`。
-- `speed`：0.5–2，默认 1。
+- `speed`：0.25–4，默认 1。
 - `response_format`：`wav` 或 `pcm`，默认 `wav`。
 - `stream_format` 支持 `audio` 和 `sse`，默认 `audio`。使用 `sse` 时需指定 `response_format=pcm`。
 
-输出为单声道 24 kHz、16-bit little-endian PCM，WAV 带标准文件头。响应包含 `X-Audio-Sample-Rate` 和 `X-Request-Id`，完整 WAV/PCM 响应另含 `Content-Length` 和 `X-Audio-Duration`。每次输出最多 30 秒，过长时通过错误结束。
+输出为单声道 24 kHz、16-bit little-endian PCM，WAV 带标准文件头。响应包含 `X-Audio-Sample-Rate` 和 `X-Request-Id`，完整 WAV/PCM 响应另含 `Content-Length` 和 `X-Audio-Duration`。默认输出最多 30 秒，可通过 `max_audio_seconds` 调整到 1–300 秒，过长时通过错误结束。
 
 `GET /v1/models` 返回模型列表，要求相同鉴权。`GET /health` 公开返回存活状态，不执行模型推理，也不代表模型验收通过。模型与词表属于公开许可的静态资源，可以直接下载；语音 API 始终要求鉴权。
 
-错误状态：400 参数或 JSON 无效，401 鉴权失败，413 请求体超过 8 KiB，415 非 JSON 请求，422 模型无法读出输入，429 当日合成配额耗尽，503 服务未配置或暂不可用。
+错误状态：400 参数或 JSON 无效，401 鉴权失败，413 请求体超过 64 KiB，415 非 JSON 请求，422 模型无法读出输入，429 当日合成配额耗尽，503 服务未配置或暂不可用。
 
 ## 安装与本地验证
 
@@ -120,7 +123,7 @@ curl --no-buffer --fail-with-body "$TTS_BASE_URL/v1/audio/speech" \
 
 ## 来源与范围
 
-模型和运行时固定为 `chibi-runtime@0.2.0`，上游内核与权重没有修改。两个声音均来自公开模型，适用于日语朗读；不直接提供中文 TTS。
+模型和运行时固定为 `chibi-runtime@0.2.0`，上游计算内核与权重保持原版，WASM binding 增加高级控制和内存管理。两个声音均来自公开模型，适用于日语朗读；不直接提供中文 TTS。
 
 - [上游文章](https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/)
 - [chibi-runtime](https://github.com/simulacra-inc/chibi-runtime)

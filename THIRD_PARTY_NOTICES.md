@@ -9,3 +9,5 @@ The chibi-tts and chibi-yomi model cards identify their weights as Apache-2.0. T
 - Reading model and dictionary: https://huggingface.co/simulacra-inc/chibi-yomi
 
 The original runtime acknowledges wasm-bindgen and serde_json (MIT or Apache-2.0) and the GGUF format from ggml (MIT). Consult the upstream repositories for the full notices. This community integration is not an official OpenAI, Cloudflare, or Simulacra product.
+
+The browser reader also uses Google Mecari, through the pinned simulacra-inc/mecari-web assets and chibi-runtime adapter. Its sources and notices are available at https://github.com/google/mecari and https://huggingface.co/simulacra-inc/mecari-web.

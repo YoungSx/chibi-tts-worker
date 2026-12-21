@@ -7,7 +7,7 @@ Keep the architecture small:
 - Authentication and cheap request validation belong in `src/api.ts` and `src/request.ts`.
 - Model loading, inference, and encoding must run inside a Durable Object event, not the ordinary Worker handler.
 - Keep `chibi-runtime` pinned. An upstream update must regenerate the manifest and pass PCM comparisons for both voices and speed control.
-- Preserve bounded input, complete output, and persisted UTC quota semantics. Do not silently skip unreadable sentences or truncate audio.
+- Preserve bounded input, complete output, and persisted UTC quota semantics. Unreadable sentences may be skipped only through the explicit skip_unreadable option. Keep output complete within the requested duration bound.
 - Do not add keepalive timers or connections to keep model memory resident. Accept the platform's eviction and cold-start behavior.
 
 `npm run build` is a local dry run. `npm run deploy` changes your Cloudflare account; run it only when you intend to deploy. No CI job deploys a service.

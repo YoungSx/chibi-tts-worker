@@ -78,3 +78,44 @@ WAV 由 Python 标准库独立读取，确认单声道、24 kHz、16-bit PCM。�
 - [公网流式时序与采样检查](evidence/cloud-stream-results.json)
 - [官方 SDK 流式结果](evidence/cloud-sdk-stream-results.json)
 - [脱敏实时追踪](evidence/cloud-stream-traces.json)
+
+
+## 配套能力移植验收
+
+同日完成 TTS 扩展、独立读音接口、ASR、角色对话和浏览器入口的部署。ASR、LLM 分别运行在独立的 Worker isolate 与 SQLite DO，入口 Worker 使用跨 Worker DO binding 调用，模型通过分块静态资源加载。部署启动校验分别为 ASR 2 ms、LLM 6 ms、TTS 5 ms。
+
+- 20 个单元测试与 17 个真实 workerd 集成测试通过。新增检查覆盖音高、抑扬、seed、词典请求隔离、显式假名、token 时长、长文本、int8、ASR、角色对话和取消恢复。
+- 19 项公网检查通过。两种声音、4 倍语速与音高/seed 输出的 PCM 和固定 SIMD 上游参考逐字节一致。ASR 离线及流式编码模式的文字与假名一致，角色对话完整结果及 SSE 拼接结果与上游一致。
+- 官方 OpenAI Python SDK 2.41.0 通过 WAV、语音识别、完整及流式角色对话、带片段元数据的语音 SSE 检查。
+- 浏览器 Web Worker 完成本地 TTS、真实 WAV 的 ASR、Mecari 读音及 TTS、角色对话。浏览器运行时按上游规则自动选择 SIMD 构建。390 px 视口检查通过，输入和上传控件保持在页面宽度以内。
+- 自定义 GGUF 导入经本地 workerd 验证，导入固定公开权重的 PCM 与原样本一致。验证用模型已在部署前清理。
+- 四个固定 commit 的上游 Python CLI 均通过帮助调用，TTS add-voice 帮助可用。实际数据准备、训练和新增声音仍需要参考录音、训练数据及对应后端。
+
+最初的公网验收脚本自动选择 relaxed SIMD，而服务器使用固定 SIMD，产生了 PCM 数值差异。大数组断言的差异输出随后造成主机内存大量增长。验收脚本已固定相同 SIMD 构建，并通过 Buffer.compare 做有界比较，完整公网矩阵重新通过。集成测试的 PCM 比较也采用相同方式。
+
+当前 ASR 和 LLM 云端部署使用 int4。ASR 的 stream 模式在整个上传文件处理后返回流式编码结果。LLM 格式化输入上限为 512 token，单次生成最多 256 token，每个 isolate 同时运行一个请求。Mecari 在浏览器执行。训练与新增声音的实际效果尚未验收。
+
+- [公网能力验收](evidence/cloud-capabilities-results.json)
+- [官方 SDK 能力验收](evidence/cloud-sdk-capabilities-results.json)
+- [浏览器能力验收](evidence/browser-capabilities-results.json)
+- [完整接口与运行边界](capabilities.md)
+
+
+## 剩余能力验收
+
+2026-12-21 扩展了原始 symbols/pitch、逐片段假名、固定 token 时长、phase noise、参考 noise/phase_white、可配置 peak、递增 seed 和中间阶段输出。Reader 支持完整替换或关闭词典，并返回 reading/long。四个模型家族均可导入自定义 GGUF，ASR 和 LLM 增加 int8。
+
+长上下文以原始 float32 KV 数据写入 DO SQLite，按层读取。最初接近完整上下文的请求触发了 32 秒 CPU 超限。prefill 改为本地 DO RPC 分段执行后，各 RPC 事件均成功，捕获的 123 个事件中最大 CPU 为 2,452 ms。Cloudflare 接受 4,058 个输入 token 并生成回复，完整请求耗时约 119 秒。
+
+固定版 WASM binding 增加了权重所有权和失败 reservation 清理，模型释放可回收权重。重复创建与释放十次 LLM 后，暖初始化的 live heap 保持 512 字节。补丁以官方 v0.2.0 commit 为基底，Rust 1.98.0 重建，所有产物 SHA-256 复现一致。
+
+公开 TTS checkpoint 经固定版本官方 converter 转成 int4 GGUF，与已发布文件逐字节一致。四类自定义模型和转换结果通过真实 workerd 推理检查。实际新增声音训练按用户指示暂缓，等待参考录音与训练后端。
+
+浏览器增加了麦克风部分 CTC 字幕、结束后的最终识别、逐片段音频播放、多轮历史、逐 token 回复、重置与取消。麦克风验收用公开 WAV 通过 AudioContext/MediaStream 模拟输入，观察到 8 次部分字幕更新，停止后识别出完整句子。浏览器缓存损坏恢复及手动清空已通过检查。
+
+四类自定义模型均通过 Cloudflare 实际推理，自定义 TTS 与 Reader 也通过浏览器本地合成。公开模型的 int4 和 int8 均通过 4,058 token 的云端输入验收。验收用模型在最终部署前清理。
+
+最终版本通过 42 项本地测试、27 项公网矩阵、4 项官方 SDK 验收和 9 项浏览器检查。另有四类自定义模型的 Cloudflare 验收和官方 converter 的逐字节转换检查。最终部署的 TTS、ASR、LLM 启动校验分别为 6、2、3 ms。
+
+- [四类自定义模型云端验收](evidence/cloud-custom-model-results.json)
+- [本地转换与运行时扩展验收](evidence/local-extension-results.json)
