@@ -2,6 +2,51 @@
   "runtime": "chibi-runtime@0.2.0",
   "models": [
     {
+      "name": "chibi-asr",
+      "crate": "asr",
+      "repository": "simulacra-inc/chibi-asr",
+      "type": "int4",
+      "revision": "bee9f64dd4298ae1edae0ddcab22ff058512387f",
+      "files": [
+        {
+          "type": "int8",
+          "file": "chibi-runtime/chibi-asr-int8.gguf",
+          "size": 30045184,
+          "sha256": "bdf20f38572f970f72bda717acc3f0024db5cf0cf1217483dd848fe472cd50f1",
+          "assets": [
+            {
+              "path": "chibi-asr-int8.gguf.0.bin",
+              "size": 16777216,
+              "sha256": "edfa174f9efdde170fbb79bfe5bf4334c0867df00c86a193347297ff74f73df8"
+            },
+            {
+              "path": "chibi-asr-int8.gguf.1.bin",
+              "size": 13267968,
+              "sha256": "02c297c5103c4c24c4e9e9cf70823e87af48d613dc5a9c63a6257bf216853b9e"
+            }
+          ]
+        },
+        {
+          "type": "int4",
+          "file": "chibi-runtime/chibi-asr-int4.gguf",
+          "size": 17991840,
+          "sha256": "1d64ede8a7e205bdfc69b4dc04fdbd890b17923ac7dbd490b4057d20a16abb05",
+          "assets": [
+            {
+              "path": "chibi-asr.gguf.0.bin",
+              "size": 16777216,
+              "sha256": "6d3bd8b7beb2750a0eaf44d2f463530bab1b5cc44480321a3c4cafbc68fe00e5"
+            },
+            {
+              "path": "chibi-asr.gguf.1.bin",
+              "size": 1214624,
+              "sha256": "d56e2079d5adfbfde3f8eac91c762aa3a0954794fc83435fa0c91aed913f679f"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "chibi-tts",
       "crate": "tts",
       "repository": "simulacra-inc/chibi-tts",
@@ -12,13 +57,27 @@
           "type": "int8",
           "file": "chibi-runtime/chibi-tts-int8.gguf",
           "size": 5050656,
-          "sha256": "38b778d93e4defa6567f4ecf976be129b7e39ae456b16996d4a2fe670a248b66"
+          "sha256": "38b778d93e4defa6567f4ecf976be129b7e39ae456b16996d4a2fe670a248b66",
+          "assets": [
+            {
+              "path": "chibi-tts-int8.gguf",
+              "size": 5050656,
+              "sha256": "38b778d93e4defa6567f4ecf976be129b7e39ae456b16996d4a2fe670a248b66"
+            }
+          ]
         },
         {
           "type": "int4",
           "file": "chibi-runtime/chibi-tts-int4.gguf",
           "size": 3100096,
-          "sha256": "1679d028b8a70e3fe5838b1b96be94ec3f97dd375dfd7122b038b9cdd1004fe2"
+          "sha256": "1679d028b8a70e3fe5838b1b96be94ec3f97dd375dfd7122b038b9cdd1004fe2",
+          "assets": [
+            {
+              "path": "chibi-tts.gguf",
+              "size": 3100096,
+              "sha256": "1679d028b8a70e3fe5838b1b96be94ec3f97dd375dfd7122b038b9cdd1004fe2"
+            }
+          ]
         }
       ]
     },
@@ -33,19 +92,105 @@
           "type": "int8",
           "file": "chibi-runtime/chibi-yomi-int8.gguf",
           "size": 11232544,
-          "sha256": "340682bf27f951d72f36e963c93589c1267a05eaee698f82f9c539dc345feebc"
+          "sha256": "340682bf27f951d72f36e963c93589c1267a05eaee698f82f9c539dc345feebc",
+          "assets": [
+            {
+              "path": "chibi-yomi-int8.gguf",
+              "size": 11232544,
+              "sha256": "340682bf27f951d72f36e963c93589c1267a05eaee698f82f9c539dc345feebc"
+            }
+          ]
         },
         {
           "type": "int4",
           "file": "chibi-runtime/chibi-yomi-int4.gguf",
           "size": 6764960,
-          "sha256": "a3257c28c7c8666c9918bcd59e9865098d94382af58bb515198816bade85a873"
+          "sha256": "a3257c28c7c8666c9918bcd59e9865098d94382af58bb515198816bade85a873",
+          "assets": [
+            {
+              "path": "chibi-yomi.gguf",
+              "size": 6764960,
+              "sha256": "a3257c28c7c8666c9918bcd59e9865098d94382af58bb515198816bade85a873"
+            }
+          ]
         },
         {
           "type": "words",
           "file": "words.tsv",
           "size": 193974,
-          "sha256": "81fe65501b38d1428b8b23b721163d4cd80a2add9789f30fa1b66f799c0e5c3e"
+          "sha256": "81fe65501b38d1428b8b23b721163d4cd80a2add9789f30fa1b66f799c0e5c3e",
+          "assets": [
+            {
+              "path": "words.tsv",
+              "size": 193974,
+              "sha256": "81fe65501b38d1428b8b23b721163d4cd80a2add9789f30fa1b66f799c0e5c3e"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "chibi-llm",
+      "crate": "llm",
+      "repository": "simulacra-inc/chibi-llm",
+      "type": "int4",
+      "revision": "24b42ce1025c08974bf3689560afd748e1009015",
+      "files": [
+        {
+          "type": "int8",
+          "file": "chibi-runtime/chibi-llm-int8.gguf",
+          "size": 71323680,
+          "sha256": "4629f42ca4353183c39101253eaa1a05ef811c18c42999d584748f9438bfba4e",
+          "assets": [
+            {
+              "path": "chibi-llm-int8.gguf.0.bin",
+              "size": 16777216,
+              "sha256": "5efe643a530beb0e05bb9000996dccafaf1ecda845525d1afe236c2b3e58e170"
+            },
+            {
+              "path": "chibi-llm-int8.gguf.1.bin",
+              "size": 16777216,
+              "sha256": "db0e4206030e28f1c612d5502948fa34f8ae880185e21ca7db6ec8455cc3a351"
+            },
+            {
+              "path": "chibi-llm-int8.gguf.2.bin",
+              "size": 16777216,
+              "sha256": "222b71cf6a82f8fa9410f68989c0c77c330cf0cd7fca1d31b60b2d3812640812"
+            },
+            {
+              "path": "chibi-llm-int8.gguf.3.bin",
+              "size": 16777216,
+              "sha256": "4c3ba8f9220a8755351b512d892c6cba7fbb1e00ca4ce035b3f5726f8a14c684"
+            },
+            {
+              "path": "chibi-llm-int8.gguf.4.bin",
+              "size": 4214816,
+              "sha256": "f1a72fcde230e88ae83119ca5019d732e750acc40d4e88d9357cd694fe0d9b33"
+            }
+          ]
+        },
+        {
+          "type": "int4",
+          "file": "chibi-runtime/chibi-llm-int4.gguf",
+          "size": 42135584,
+          "sha256": "5730963c97b7448e2505051c3c75bed2f5f8b15f4cb02eafaa01571d5c45ac31",
+          "assets": [
+            {
+              "path": "chibi-llm.gguf.0.bin",
+              "size": 16777216,
+              "sha256": "1228fee95725dd18e9becb4013ad6da059bdb5c2be8151011e3ce566ba2538ba"
+            },
+            {
+              "path": "chibi-llm.gguf.1.bin",
+              "size": 16777216,
+              "sha256": "5e5c65c3cfbff2d19333093c0ba07f0fc152d3ef8523ad6b3d78f88fe1eb5400"
+            },
+            {
+              "path": "chibi-llm.gguf.2.bin",
+              "size": 8581152,
+              "sha256": "80f1076499b1ebce15e0c78b336f9fca965066fe0599a902256b900cb0b8c56d"
+            }
+          ]
         }
       ]
     }

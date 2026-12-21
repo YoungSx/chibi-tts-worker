@@ -35,7 +35,8 @@ test('valid requests forward normalized parameters, without forwarding client cr
   assert.equal(calls[0].name, 'tts-v1:0');
   assert.equal(calls[0].request.headers.get('Authorization'), null);
   assert.deepEqual(await calls[0].request.json(), {
-    model: 'chibi-tts', input: 'AIの声です。', voice: 'mio', speed: 1, response_format: 'wav', stream_format: 'audio',
+    model: 'chibi-tts', reader_model: 'chibi-yomi', input: 'AIの声です。', voice: 'mio', speed: 1, response_format: 'wav', stream_format: 'audio',
+    pitch_shift: 0, pitch_range: 1, seed: 0, max_audio_seconds: 30, skip_unreadable: false, include_metadata: false, include_stages: false, peak: 0.99, seed_mode: 'fixed',
   });
 });
 
@@ -53,7 +54,7 @@ test('wrong credentials and missing configuration never invoke inference', async
 
 test('invalid parameters are rejected before invoking the DO', async () => {
   const bodies = [null, [], {}, { input: '' }, { input: 'あ'.repeat(MAX_INPUT_CHARS + 1) },
-    { input: '㍿'.repeat(50) }, { input: 'こんにちは\u0000' }, { input: 'こんにちは', model: null },
+    { input: '㍿'.repeat(Math.floor(MAX_INPUT_CHARS / 4) + 1) }, { input: 'こんにちは\u0000' }, { input: 'こんにちは', model: null },
     { input: 'こんにちは', voice: 'alloy' }, { input: 'こんにちは', voice: null },
     { input: 'こんにちは', response_format: 'mp3' }, { input: 'こんにちは', speed: null },
     { input: 'こんにちは', speed: 0.1 }, { input: 'こんにちは', speed: '1' },
@@ -98,8 +99,8 @@ test('SSE parameters and downstream streams pass through the ordinary Worker', a
 });
 
 test('both bounds of speed and the raw character limit are supported', () => {
-  assert.equal(validateSpeech({ input: 'あ'.repeat(MAX_INPUT_CHARS), speed: 0.5 }).speed, 0.5);
-  assert.equal(validateSpeech({ input: 'こんにちは', speed: 2, response_format: 'pcm' }).response_format, 'pcm');
+  assert.equal(validateSpeech({ input: 'あ'.repeat(MAX_INPUT_CHARS), speed: 0.25 }).speed, 0.25);
+  assert.equal(validateSpeech({ input: 'こんにちは', speed: 4, response_format: 'pcm' }).response_format, 'pcm');
 });
 
 test('oversized bodies, including a forged small Content-Length, are rejected', async () => {
@@ -133,4 +134,15 @@ test('liveness remains available without a configured key and methods advertise 
   assert.equal(models.status, 405);
   assert.equal(models.headers.get('Allow'), 'GET');
   assert.equal(calls.length, 0);
+});
+
+
+test('advanced synthesis parameters validate before inference', () => {
+  const request = validateSpeech({ input: '橋を渡る。', speed: 0.25, pitch_shift: -0.1, pitch_range: 3, seed: 0xffffffff,
+    model: 'chibi-tts:int8', reader_model: 'chibi-yomi:int8', dictionary: { review: 'レビュー' }, reading: "ハシ'オ/ワタル", max_audio_seconds: 120 });
+  assert.equal(request.seed, 0xffffffff);
+  for (const parameters of [{ seed: -1 }, { seed: 0.5 }, { pitch_range: 4 }, { pitch_shift: Infinity },
+    { dictionary: { 日本: 'ニホン' } }, { reading: 'latin' }, { skip_unreadable: 'true' }, { include_metadata: true }, { pitch_shift: 1e100 }, { phase_noise: 1e100 }, { noise: [1e100] }]) {
+    assert.throws(() => validateSpeech({ input: 'こんにちは。', ...parameters }));
+  }
 });

@@ -5,7 +5,7 @@
 
 English · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-A Japanese text-to-speech API for Cloudflare Workers, using the unmodified [chibi-tts and chibi-yomi](https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/) WASM runtimes. A SQLite Durable Object runs inference, and Cloudflare Static Assets supplies the pinned models. Runtime requests stay on Cloudflare; no GPU server or external TTS API is needed.
+A Japanese text-to-speech API for Cloudflare Workers, using the [chibi-tts and chibi-yomi](https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/) WASM runtimes. A SQLite Durable Object runs inference, and Cloudflare Static Assets supplies the pinned models. Runtime requests stay on Cloudflare; no GPU server or external TTS API is needed.
 
 The service has been tested on Workers Free with real audio and the official OpenAI Python SDK. The tested PCM outputs match the upstream runtime byte for byte. See [validation records](docs/deployment-validation.md) for the scope of those checks.
 
@@ -58,6 +58,9 @@ Wrangler prints your Worker URL. The deployment name defaults to `chibi-tts-api`
 
 ## API
 
+Pitch controls, seeds, dictionaries, explicit readings, phoneme timing, int8, ASR, character chat and a browser interface are described in [Capabilities and APIs](docs/capabilities.md).
+
+
 `POST /v1/audio/speech` accepts OpenAI-style fields. Use `Authorization: Bearer <your API key>` and `Content-Type: application/json`.
 
 ```json
@@ -72,10 +75,10 @@ Wrangler prints your Worker URL. The deployment name defaults to `chibi-tts-api`
 
 | Field | Supported values |
 | --- | --- |
-| `input` | Required; at most 160 Unicode code points, including after NFKC normalization |
+| `input` | Required; at most 4,096 Unicode code points, including after NFKC normalization |
 | `model` | `chibi-tts`, the default |
 | `voice` | `mio` (default) or `yamato` |
-| `speed` | 0.5–2, default 1 |
+| `speed` | 0.25–4, default 1 |
 | `response_format` | `wav` (default) or `pcm` |
 | `stream_format` | `audio` (default) or `sse`. SSE requires `response_format=pcm` |
 
@@ -131,7 +134,7 @@ Streaming responses omit `Content-Length` and `X-Audio-Duration` because the fin
 
 - Japanese speech with two voices. No Chinese TTS, emotion instructions, zero-shot voice cloning, or MP3 encoding.
 - SSE supports incremental delivery between utterance synthesis calls. The official SDK accepts `response_format=pcm` and `stream_format=sse`, and clients decode the audio events.
-- Request bodies are limited to 8 KiB and audio output to 30 seconds. Excess output terminates a stream with an error or returns a JSON error for WAV.
+- Request bodies are limited to 64 KiB and audio output to 30 seconds. Excess output terminates a stream with an error or returns a JSON error for WAV.
 - Defaults: one fixed DO and 1,000 synthesis attempts per day, shared by the service. SQLite preserves the counter across eviction; it resets at 00:00 UTC. Attempts that enter synthesis count even if they later fail.
 - `TTS_SHARDS` accepts 1–8 and `TTS_DAILY_REQUESTS_PER_SHARD` accepts 1–10,000. More shards increase the total allowance, but do not guarantee more parallel CPU capacity.
 

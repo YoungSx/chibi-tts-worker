@@ -5,7 +5,7 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · 日本語
 
-Cloudflare Workers 上で動作する日本語の音声合成 API です。[chibi-tts と chibi-yomi](https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/) の WASM ランタイムを変更せずに使用しています。SQLite をバックエンドとする Durable Object が推論を実行し、Cloudflare Static Assets からバージョンを固定したモデルを読み込みます。実行時の処理は Cloudflare 内で完結するため、GPU サーバーや外部の TTS API は不要です。
+Cloudflare Workers 上で動作する日本語の音声合成 API です。[chibi-tts と chibi-yomi](https://nyosegawa.com/posts/chibi-tts-and-chibi-yomi/) の WASM 推論カーネルと拡張バインディングを使用しています。SQLite をバックエンドとする Durable Object が推論を実行し、Cloudflare Static Assets からバージョンを固定したモデルを読み込みます。実行時の処理は Cloudflare 内で完結するため、GPU サーバーや外部の TTS API は不要です。
 
 Workers Free アカウントで実際の音声生成と公式 OpenAI Python SDK の動作を検証済みです。検証した PCM 出力は元のランタイムとバイト単位で一致しています。検証範囲の詳細は[検証記録](docs/deployment-validation.md)を参照してください。
 
@@ -58,6 +58,9 @@ Wrangler が Worker の URL を表示します。デプロイ名のデフォル�
 
 ## API
 
+音高、seed、辞書、読みの指定、音素の時間情報、int8、ASR、会話とブラウザ画面は[機能と API](docs/capabilities.md)をご覧ください。
+
+
 `POST /v1/audio/speech` は OpenAI 形式のフィールドを受け付けます。`Authorization: Bearer <your API key>` と `Content-Type: application/json` を指定してください。
 
 ```json
@@ -72,7 +75,7 @@ Wrangler が Worker の URL を表示します。デプロイ名のデフォル�
 
 | フィールド | 指定できる値 |
 | --- | --- |
-| `input` | 必須。NFKC 正規化後も含め、最大 160 Unicode コードポイント |
+| `input` | 必須。NFKC 正規化後も含め、最大 4,096 Unicode コードポイント |
 | `model` | `chibi-tts`（デフォルト） |
 | `voice` | `mio`（デフォルト）または `yamato` |
 | `speed` | 0.5〜2、デフォルトは 1 |
@@ -122,7 +125,7 @@ with client.audio.speech.with_streaming_response.create(
 
 - 日本語の読み上げと 2 種類の声に対応しています。中国語の TTS、感情の指定、ゼロショットの音声クローン、MP3 エンコードには対応していません。
 - SSE は発話の合成ごとに順次送信し、公式 SDK でも音声イベントを受信できます。
-- リクエスト本文は最大 8 KiB、出力音声は最大 30 秒です。出力が上限を超えた場合は、途中で切り捨てずにエラーを返します。
+- リクエスト本文は最大 64 KiB、出力音声は最大 30 秒です。出力が上限を超えた場合は、途中で切り捨てずにエラーを返します。
 - デフォルトでは固定の DO を 1 つ使い、サービス全体で 1 日 1,000 回まで合成を試行できます。カウンターは SQLite に保存され、オブジェクトがメモリから退避されても保持されます。毎日 00:00 UTC にリセットされます。合成処理に入ったリクエストは、その後に失敗した場合も回数に含まれます。
 - `TTS_SHARDS` は 1〜8、`TTS_DAILY_REQUESTS_PER_SHARD` は 1〜10,000 を指定できます。シャードを増やすと合計回数の上限も増えますが、CPU の並列処理能力が増える保証はありません。
 

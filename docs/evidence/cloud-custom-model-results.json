@@ -1,0 +1,25 @@
+{
+  "cases": 4,
+  "records": [
+    {
+      "case": "custom-tts",
+      "status": 200,
+      "upstreamByteExact": true
+    },
+    {
+      "case": "custom-yomi",
+      "status": 200,
+      "readingReturned": true
+    },
+    {
+      "case": "custom-asr",
+      "status": 200,
+      "expectedTextExact": true
+    },
+    {
+      "case": "custom-llm",
+      "status": 200,
+      "nonemptyReply": true
+    }
+  ]
+}

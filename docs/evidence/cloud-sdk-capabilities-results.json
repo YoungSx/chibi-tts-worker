@@ -1,0 +1,22 @@
+{
+  "sdkVersion": "2.41.0",
+  "cases": 4,
+  "records": [
+    {
+      "case": "speech",
+      "upstreamByteExact": true
+    },
+    {
+      "case": "transcriptions",
+      "expectedTextExact": true
+    },
+    {
+      "case": "chat",
+      "streamedReplyExact": true
+    },
+    {
+      "case": "speech-sse-metadata",
+      "completed": true
+    }
+  ]
+}

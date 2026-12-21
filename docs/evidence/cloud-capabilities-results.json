@@ -1,0 +1,147 @@
+{
+  "cases": 27,
+  "records": [
+    {
+      "case": "authentication",
+      "status": 401,
+      "passed": true
+    },
+    {
+      "case": "model-list",
+      "passed": true
+    },
+    {
+      "case": "complete-pcm",
+      "status": 200,
+      "samples": 48384,
+      "upstreamByteExact": true,
+      "sha256": "8347b24f99f088539495ba676b9fe696843704c72142cbad2c47262a22664723"
+    },
+    {
+      "case": "complete-pcm",
+      "voice": "yamato",
+      "status": 200,
+      "samples": 40448,
+      "upstreamByteExact": true,
+      "sha256": "d380e45eed1a958f5ec2acc875c770aea7d3eaea09a335b44091809958bb2bc6"
+    },
+    {
+      "case": "complete-pcm",
+      "speed": 4,
+      "status": 200,
+      "samples": 13056,
+      "upstreamByteExact": true,
+      "sha256": "50716e64d47ed7a9c1d9e0077419956b9c6cced3bdf5a9eb8062e0142003fba6"
+    },
+    {
+      "case": "pitch-and-seed",
+      "status": 200,
+      "upstreamByteExact": true
+    },
+    {
+      "case": "int8",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "case": "readings",
+      "status": 200,
+      "upstreamSymbolsExact": true
+    },
+    {
+      "case": "dictionary-isolation",
+      "passed": true
+    },
+    {
+      "case": "explicit-reading-and-timing",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "case": "long-input",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "case": "explicit-skip",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "case": "voice-list",
+      "passed": true
+    },
+    {
+      "case": "phonemes",
+      "status": 200,
+      "passed": true
+    },
+    {
+      "case": "asr",
+      "mode": "offline",
+      "status": 200,
+      "upstreamTextExact": true,
+      "upstreamKanaExact": true
+    },
+    {
+      "case": "asr",
+      "mode": "stream",
+      "status": 200,
+      "upstreamTextExact": true,
+      "upstreamKanaExact": true
+    },
+    {
+      "case": "llm",
+      "status": 200,
+      "upstreamReplyExact": true,
+      "streamedReplyExact": true
+    },
+    {
+      "case": "chat-cancel-recovery",
+      "passed": true
+    },
+    {
+      "case": "browser-model-download",
+      "status": 200,
+      "sha256Exact": true
+    },
+    {
+      "case": "fixed-durations-phase-and-stages",
+      "passed": true
+    },
+    {
+      "case": "per-segment-pronunciation-seed-and-peak",
+      "passed": true
+    },
+    {
+      "case": "complete-dictionary-and-reading",
+      "passed": true
+    },
+    {
+      "case": "asr-int8",
+      "passed": true
+    },
+    {
+      "case": "llm-int8",
+      "passed": true
+    },
+    {
+      "case": "long-context",
+      "variant": "int4",
+      "promptTokens": 1258,
+      "passed": true
+    },
+    {
+      "case": "long-context",
+      "variant": "int4",
+      "promptTokens": 4058,
+      "passed": true
+    },
+    {
+      "case": "long-context",
+      "variant": "int8",
+      "promptTokens": 4058,
+      "passed": true
+    }
+  ]
+}

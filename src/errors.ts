@@ -30,6 +30,7 @@ export function errorResponse(error: unknown, requestId: string): Response {
   const status = known ? error.status : 503;
   const headers = new Headers({ 'Cache-Control': 'no-store', 'X-Request-Id': requestId });
   if (status === 405) headers.set('Allow', known ? error.allow ?? 'POST' : 'POST');
+  if (known && error.code === 'model_busy') headers.set('Retry-After', '1');
   if (status === 503) headers.set('Retry-After', '1');
   return Response.json(errorBody(error), { status, headers });
 }

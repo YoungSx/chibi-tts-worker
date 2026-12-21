@@ -1,0 +1,148 @@
+--- a/crates/core/src/memory.rs
++++ b/crates/core/src/memory.rs
+@@ -87,0 +88,20 @@
++
++/// Owns the aligned reservation while a model borrows its bytes. The binding drops its model first.
++pub struct OwnedWeights { pointer: *mut u8, length: usize }
++impl OwnedWeights {
++    pub fn new(bytes: &'static [u8]) -> Self { Self { pointer: bytes.as_ptr() as *mut u8, length: bytes.len() } }
++}
++impl Drop for OwnedWeights {
++    fn drop(&mut self) {
++        let layout = Layout::from_size_align(self.length.max(1), 16).expect("reserved layout");
++        unsafe { std::alloc::dealloc(self.pointer, layout); }
++    }
++}
++
++/// Releases a reservation that failed to become a model.
++pub fn discard_reserved() {
++    if let Some((pointer, length)) = RESERVED.with(|reserved| reserved.take()) {
++        let layout = Layout::from_size_align(length.max(1), 16).expect("reserved layout");
++        unsafe { std::alloc::dealloc(pointer, layout); }
++    }
++}
+--- a/crates/tts/src/web.rs
++++ b/crates/tts/src/web.rs
+@@ -13,0 +14,3 @@
++
++#[wasm_bindgen]
++pub fn discard_reserved() { chibi_core::memory::discard_reserved(); }
+@@ -29,0 +33,2 @@
++    stages: String,
++    weights: chibi_core::memory::OwnedWeights,
+@@ -36,0 +42 @@
++        let weights = chibi_core::memory::OwnedWeights::new(bytes);
+@@ -39 +45 @@
+-        Ok(Synthesizer { model, durations: Vec::new() })
++        Ok(Synthesizer { model, durations: Vec::new(), stages: String::new(), weights })
+@@ -55,0 +62,34 @@
++
++    /// Advanced controls reuse the reference stages and restore the model's phase configuration on failure.
++    #[allow(clippy::too_many_arguments)]
++    pub fn synthesize_advanced(&mut self, ids: &[u32], stress: &[u32], voice: u32, speed: f32,
++                              pitch_shift: f32, pitch_range: f32, seed: u32, durations: &[u32],
++                              phase_noise: f32, noise: &[f32], phase_white: &[f32], record: bool) -> Result<Vec<f32>, JsError> {
++        self.stages.clear();
++        if voice as usize >= self.model.config.voices.len() || !phase_noise.is_finite() || phase_noise < -1.0 {
++            return Err(JsError::new("invalid voice or phase noise"));
++        }
++        let ids: Vec<usize> = ids.iter().map(|&id| id as usize).collect();
++        let stress: Vec<usize> = stress.iter().map(|&value| value as usize).collect();
++        let fixed: Vec<usize> = durations.iter().map(|&value| value as usize).collect();
++        let total = fixed.iter().try_fold(0usize, |total, value| total.checked_add(*value));
++        if !fixed.is_empty() && (fixed.len() != ids.len() || total.is_none() || total.unwrap() > self.model.config.max_frames) {
++            return Err(JsError::new("fixed durations exceed the model frame limit"));
++        }
++        let options = Options { voice: voice as usize, speed, pitch_shift, pitch_range, seed };
++        let before = self.model.config.phase_noise[voice as usize];
++        if phase_noise >= 0.0 { self.model.config.phase_noise[voice as usize] = phase_noise; }
++        let result = self.model.stages(&ids, &stress, &options, (!noise.is_empty()).then_some(noise),
++                                      (!phase_white.is_empty()).then_some(phase_white), (!fixed.is_empty()).then_some(fixed.as_slice()));
++        self.model.config.phase_noise[voice as usize] = before;
++        let (out, stages) = result.map_err(|error| JsError::new(&error))?;
++        self.durations = out.durations.iter().map(|&duration| duration as u32).collect();
++        if record {
++            self.stages = serde_json::json!({"hidden": stages.hidden, "predicted": stages.predicted,
++                "prosody": stages.prosody, "acoustic": stages.acoustic, "f0": out.f0,
++                "channels": self.model.config.channels, "hop": self.model.config.hop}).to_string();
++        }
++        Ok(out.audio)
++    }
++
++    pub fn stages(&self) -> String { self.stages.clone() }
+--- a/crates/tts/Cargo.toml
++++ b/crates/tts/Cargo.toml
+@@ -12,0 +13 @@
++serde_json.workspace = true
+--- a/crates/llm/src/web.rs
++++ b/crates/llm/src/web.rs
+@@ -8,0 +9,4 @@
++    #[wasm_bindgen(js_namespace = globalThis, js_name = __chibiLoadKv)]
++    pub(crate) fn load_kv(layer: u32) -> Vec<f32>;
++    #[wasm_bindgen(js_namespace = globalThis, js_name = __chibiSaveKv)]
++    pub(crate) fn save_kv(layer: u32, start: u32, values: &[f32]);
+@@ -19,0 +24,3 @@
++
++#[wasm_bindgen]
++pub fn discard_reserved() { chibi_core::memory::discard_reserved(); }
+@@ -37,0 +45 @@
++    weights: chibi_core::memory::OwnedWeights,
+@@ -44,0 +53 @@
++        let weights = chibi_core::memory::OwnedWeights::new(bytes);
+@@ -46 +55 @@
+-        Ok(Llm { chat, rng: Rng::new(u64::from(seed)), pending: Vec::new() })
++        Ok(Llm { chat, rng: Rng::new(u64::from(seed)), pending: Vec::new(), weights })
+@@ -89,0 +99,4 @@
++    pub fn external_cache(&mut self, enabled: bool) { self.chat.cache.external = enabled; }
++
++    pub fn context_size(&self) -> usize { self.chat.model.config.positions }
++
+--- a/crates/llm/src/model.rs
++++ b/crates/llm/src/model.rs
+@@ -50,0 +51 @@
++    pub external: bool,
+@@ -55 +56 @@
+-        Cache { k: vec![Vec::new(); layers], v: vec![Vec::new(); layers], length: 0 }
++        Cache { k: vec![Vec::new(); layers], v: vec![Vec::new(); layers], length: 0, external: false }
+@@ -195,0 +197,7 @@
++            #[cfg(target_arch = "wasm32")]
++            if cache.external && past > 0 {
++                cache.k[li] = crate::web::load_kv((2 * li) as u32);
++                cache.v[li] = crate::web::load_kv((2 * li + 1) as u32);
++                cache.k[li].truncate(past * d);
++                cache.v[li].truncate(past * d);
++            }
+@@ -213,0 +222,7 @@
++            #[cfg(target_arch = "wasm32")]
++            if cache.external {
++                crate::web::save_kv((2 * li) as u32, (past * d) as u32, &k);
++                crate::web::save_kv((2 * li + 1) as u32, (past * d) as u32, &v);
++                cache.k[li] = Vec::new();
++                cache.v[li] = Vec::new();
++            }
+--- a/crates/yomi/src/web.rs
++++ b/crates/yomi/src/web.rs
+@@ -17,0 +18,3 @@
++pub fn discard_reserved() { chibi_core::memory::discard_reserved(); }
++
++#[wasm_bindgen]
+@@ -31,0 +35 @@
++    weights: chibi_core::memory::OwnedWeights,
+@@ -38,0 +43 @@
++        let weights = chibi_core::memory::OwnedWeights::new(bytes);
+@@ -41 +46 @@
+-        Ok(Reader { model, words: Words::default() })
++        Ok(Reader { model, words: Words::default(), weights })
+--- a/crates/asr/src/web.rs
++++ b/crates/asr/src/web.rs
+@@ -21,0 +22,3 @@
++pub fn discard_reserved() { chibi_core::memory::discard_reserved(); }
++
++#[wasm_bindgen]
+@@ -38,0 +42 @@
++    weights: chibi_core::memory::OwnedWeights,
+@@ -45,0 +50 @@
++        let weights = chibi_core::memory::OwnedWeights::new(bytes);
+@@ -48 +53 @@
+-        Ok(Recognizer { model })
++        Ok(Recognizer { model, weights })

@@ -11,3 +11,10 @@ declare module "*chibi-runtime/js/frontend.js" {
   export function sentences(text: string): string[];
   export function shorter(text: string): string[];
 }
+
+declare module '*chibi-runtime/js/layer1.mjs' {
+  export function layer1(reading: string, options?: { sentence?: string }): { symbols: string[]; pitch: number[] };
+}
+declare module '*chibi-runtime/js/llm.mjs' {
+  export function prompt(chat: { head: string; user: string; assistant: string; end: string; first_user: string; turns: number }, card: string, messages: Array<{ role: 'user' | 'assistant'; content: string }>): string;
+}

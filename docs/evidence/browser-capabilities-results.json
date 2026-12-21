@@ -1,0 +1,47 @@
+{
+  "cases": 9,
+  "records": [
+    {
+      "case": "browser-tts-streaming",
+      "sampleRate": 24000,
+      "passed": true
+    },
+    {
+      "case": "browser-mecari",
+      "passed": true
+    },
+    {
+      "case": "custom-browser-models",
+      "sampleRate": 24000,
+      "passed": true
+    },
+    {
+      "case": "microphone-audio-worklet",
+      "input": "public-wav-simulation",
+      "partialUpdates": 8,
+      "finalTextExact": true,
+      "stopped": true
+    },
+    {
+      "case": "multi-turn-chat",
+      "turns": 2,
+      "passed": true
+    },
+    {
+      "case": "chat-reset",
+      "passed": true
+    },
+    {
+      "case": "cancel-recovery",
+      "passed": true
+    },
+    {
+      "case": "cache-corruption-recovery",
+      "passed": true
+    },
+    {
+      "case": "cache-clear",
+      "passed": true
+    }
+  ]
+}

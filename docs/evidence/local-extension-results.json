@@ -1,0 +1,35 @@
+{
+  "cases": 7,
+  "records": [
+    {
+      "case": "custom-tts",
+      "localInferenceByteExact": true
+    },
+    {
+      "case": "custom-yomi",
+      "localInferencePassed": true
+    },
+    {
+      "case": "custom-asr",
+      "localInferencePassed": true
+    },
+    {
+      "case": "custom-llm",
+      "localInferencePassed": true
+    },
+    {
+      "case": "checkpoint-conversion",
+      "ggufByteExact": true
+    },
+    {
+      "case": "runtime-reproduction",
+      "sha256Exact": true
+    },
+    {
+      "case": "model-weight-reclamation",
+      "iterations": 10,
+      "warmLiveHeapBytesBefore": 512,
+      "warmLiveHeapBytesAfter": 512
+    }
+  ]
+}
